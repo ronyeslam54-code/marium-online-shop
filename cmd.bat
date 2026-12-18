@@ -1,0 +1,1 @@
+del /f /q ")" 2>nul & (echo @echo off & echo cd /d "C:\Users\MITU RONY\Documents\marium-online-shop" & echo cmd /k) > "%USERPROFILE%\Desktop\Marium-Online-Shop-CMD.bat" && echo Done! Desktop-e Marium-Online-Shop-CMD.bat toiri hoyeche.

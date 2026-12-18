@@ -1,0 +1,66 @@
+{
+  "sessions": {
+    "CHAT-mxsrm7kf-ii4g": {
+      "session_id": "CHAT-mxsrm7kf-ii4g",
+      "customer_name": null,
+      "phone": null,
+      "status": "agent_active",
+      "unread_for_admin": 1,
+      "last_message": "valo",
+      "last_message_at": "2026-12-18T16:05:51.698Z"
+    }
+  },
+  "messages": {
+    "CHAT-mxsrm7kf-ii4g": [
+      {
+        "id": "m-1797609910115-fz5a",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "customer",
+        "message": "apnader location kothay",
+        "created_at": "2026-12-18T16:05:10.115Z"
+      },
+      {
+        "id": "m-1797609910115-b",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "bot",
+        "message": "Marium Computer & Technology, Pouro Market, Joypurhat। কল/WhatsApp: +8801873885519।",
+        "created_at": "2026-12-18T16:05:10.125Z"
+      },
+      {
+        "id": "m-1797609912582-c",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "bot",
+        "message": "আপনার চ্যাট এজেন্ট কিউতে পাঠানো হয়েছে। একটু অপেক্ষা করুন।",
+        "created_at": "2026-12-18T16:05:12.582Z"
+      },
+      {
+        "id": "m-1797609930131-a",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "agent",
+        "message": "vai apnar location kothay suni",
+        "created_at": "2026-12-18T16:05:30.131Z"
+      },
+      {
+        "id": "m-1797609940978-63oo",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "customer",
+        "message": "bolbo na",
+        "created_at": "2026-12-18T16:05:40.978Z"
+      },
+      {
+        "id": "m-1797609947363-a",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "agent",
+        "message": "na bolle nai",
+        "created_at": "2026-12-18T16:05:47.363Z"
+      },
+      {
+        "id": "m-1797609951698-61t1",
+        "session_id": "CHAT-mxsrm7kf-ii4g",
+        "sender": "customer",
+        "message": "valo",
+        "created_at": "2026-12-18T16:05:51.698Z"
+      }
+    ]
+  }
+}

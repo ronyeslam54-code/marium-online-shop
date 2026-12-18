@@ -1,0 +1,606 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { useLanguage } from '@/lib/language';
+import Footer from '@/components/Footer';
+
+interface CartItem {
+  product_id: string;
+  slug: string;
+  name: string;
+  price: number;
+  condition?: string;
+  image_url?: string;
+  stock_quantity?: number;
+  qty: number;
+}
+
+interface ConfirmedOrder {
+  orderNumber: string;
+  customerName: string;
+  phone: string;
+  district: string;
+  upazila: string;
+  fullAddress: string;
+  paymentMethod: string;
+  subtotal: number;
+  deliveryCharge: number;
+  totalAmount: number;
+}
+
+const DISTRICTS_BD = [
+  'Joypurhat',
+  'Bogura',
+  'Naogaon',
+  'Rajshahi',
+  'Rangpur',
+  'Dinajpur',
+  'Dhaka',
+  'Chattogram',
+  'Sylhet',
+  'Khulna',
+  'Barishal',
+  'Mymensingh',
+  'Other District',
+];
+
+function generateOrderNumber(): string {
+  const now = new Date();
+  const y = String(now.getFullYear()).slice(-2);
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `MCT-${y}${m}${d}-${rand}`;
+}
+
+export default function CheckoutPage() {
+  const { lang } = useLanguage();
+
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartLoaded, setCartLoaded] = useState(false);
+
+  const [customerName, setCustomerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [district, setDistrict] = useState('Joypurhat');
+  const [upazila, setUpazila] = useState('');
+  const [fullAddress, setFullAddress] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'bKash' | 'Nagad'>('COD');
+  const [transactionRef, setTransactionRef] = useState('');
+  const [note, setNote] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('online_cart');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setCart(Array.isArray(parsed) ? parsed : []);
+      }
+    } catch {
+      setCart([]);
+    }
+    setCartLoaded(true);
+  }, []);
+
+  const subtotal = cart.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1),
+    0
+  );
+
+  const deliveryCharge = cart.length === 0 ? 0 : district === 'Joypurhat' ? 60 : 120;
+  const grandTotal = subtotal + deliveryCharge;
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (cart.length === 0) {
+      setErrorMsg(lang === 'bn' ? 'Cart is empty.' : 'Your cart is empty.');
+      return;
+    }
+
+    if (
+      !customerName.trim() ||
+      !phone.trim() ||
+      !district.trim() ||
+      !upazila.trim() ||
+      !fullAddress.trim()
+    ) {
+      setErrorMsg(
+        'Please fill in Name, Phone Number, District, Upazila, and Full Address.'
+      );
+      return;
+    }
+
+    if ((paymentMethod === 'bKash' || paymentMethod === 'Nagad') && !transactionRef.trim()) {
+      setErrorMsg(
+        `Please enter a Transaction ID or sender number for ${paymentMethod}.`
+      );
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const productIds = Array.from(new Set(cart.map((c) => c.product_id).filter(Boolean)));
+      const { data: dbProducts, error: prodErr } = await supabase
+        .from('products')
+        .select('id, name, price, stock_quantity, is_active')
+        .in('id', productIds);
+
+      if (prodErr) throw prodErr;
+
+      const prodMap = new Map<string, any>();
+      (dbProducts || []).forEach((p: any) => prodMap.set(p.id, p));
+
+      for (const item of cart) {
+        const dbP = prodMap.get(item.product_id);
+        if (!dbP || dbP.is_active === false) {
+          throw new Error(`"${item.name}" is currently unavailable.`);
+        }
+        const available = Number(dbP.stock_quantity || 0);
+        if (Number(item.qty || 1) > available) {
+          throw new Error(`Only ${available} left in stock for "${item.name}".`);
+        }
+      }
+
+      const { data: userRes } = await supabase.auth.getUser();
+      const authUserId = userRes?.user?.id || null;
+
+      let customerId: string | null = null;
+      const { data: existingCust } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('phone', phone.trim())
+        .maybeSingle();
+
+      if (existingCust?.id) {
+        customerId = existingCust.id;
+        await supabase
+          .from('customers')
+          .update({
+            full_name: customerName.trim(),
+            address: `${fullAddress.trim()}, ${upazila.trim()}, ${district.trim()}`,
+          })
+          .eq('id', existingCust.id);
+      } else {
+        const { data: newCust } = await supabase
+          .from('customers')
+          .insert([
+            {
+              auth_user_id: authUserId,
+              full_name: customerName.trim(),
+              phone: phone.trim(),
+              address: `${fullAddress.trim()}, ${upazila.trim()}, ${district.trim()}`,
+            },
+          ])
+          .select('id')
+          .single();
+
+        if (newCust?.id) customerId = newCust.id;
+      }
+
+      const orderNumber = generateOrderNumber();
+      const combinedNote = [
+        note.trim(),
+        transactionRef.trim() ? `Payment Ref (${paymentMethod}): ${transactionRef.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      const { data: orderRow, error: orderErr } = await supabase
+        .from('orders')
+        .insert([
+          {
+            order_number: orderNumber,
+            customer_id: customerId,
+            auth_user_id: authUserId,
+            customer_name: customerName.trim(),
+            customer_phone: phone.trim(),
+            district: district.trim(),
+            upazila: upazila.trim(),
+            shipping_address: fullAddress.trim(),
+            payment_method: paymentMethod,
+            payment_status: 'unpaid',
+            status: 'pending_confirmation',
+            subtotal_amount: subtotal,
+            delivery_charge: deliveryCharge,
+            discount_amount: 0,
+            total_amount: grandTotal,
+            notes: combinedNote || null,
+          },
+        ])
+        .select('id, order_number')
+        .single();
+
+      if (orderErr) throw orderErr;
+
+      const orderItemsPayload = cart.map((item) => {
+        const dbP = prodMap.get(item.product_id);
+        const unitPrice = Number(dbP?.price ?? item.price ?? 0);
+        const qty = Number(item.qty || 1);
+        return {
+          order_id: orderRow.id,
+          product_id: item.product_id,
+          product_name: item.name,
+          quantity: qty,
+          unit_price: unitPrice,
+          total_price: unitPrice * qty,
+        };
+      });
+
+      const { error: itemsErr } = await supabase.from('order_items').insert(orderItemsPayload);
+      if (itemsErr) throw itemsErr;
+
+      await supabase.from('order_status_history').insert([
+        {
+          order_id: orderRow.id,
+          status: 'pending_confirmation',
+          note: 'Order placed via online checkout (awaiting phone confirmation)',
+        },
+      ]);
+
+      await supabase.from('payments').insert([
+        {
+          order_id: orderRow.id,
+          method: paymentMethod,
+          amount: grandTotal,
+          status: 'pending',
+          transaction_reference: transactionRef.trim() || null,
+        },
+      ]);
+
+      for (const item of cart) {
+        const dbP = prodMap.get(item.product_id);
+        const currentStock = Number(dbP?.stock_quantity || 0);
+        const qty = Number(item.qty || 1);
+        const nextStock = Math.max(0, currentStock - qty);
+
+        await supabase
+          .from('products')
+          .update({ stock_quantity: nextStock })
+          .eq('id', item.product_id);
+
+        await supabase.from('inventory_movements').insert([
+          {
+            product_id: item.product_id,
+            movement_type: 'order_reserved',
+            quantity_change: -qty,
+            reference_note: `Order ${orderNumber}`,
+          },
+        ]);
+      }
+
+      localStorage.removeItem('online_cart');
+      window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new Event('cartUpdated'));
+
+      setConfirmedOrder({
+        orderNumber,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        district: district.trim(),
+        upazila: upazila.trim(),
+        fullAddress: fullAddress.trim(),
+        paymentMethod,
+        subtotal,
+        deliveryCharge,
+        totalAmount: grandTotal,
+      });
+      setCart([]);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not place order.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900">
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {confirmedOrder ? (
+          <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="border-b border-slate-100 pb-4">
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-2">
+                Status: Pending Confirmation
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Your Order Has Been Placed!
+              </h1>
+              <p className="text-sm text-slate-600 mt-1">
+                Our team will call your phone number shortly to confirm your order before dispatch.
+              </p>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Order Number:</span>
+                <span className="font-mono font-extrabold text-[#0b4da2]">
+                  {confirmedOrder.orderNumber}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Customer:</span>
+                <span className="font-semibold text-slate-900">
+                  {confirmedOrder.customerName} ({confirmedOrder.phone})
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500 shrink-0">Delivery Address:</span>
+                <span className="font-medium text-slate-800 text-right">
+                  {confirmedOrder.fullAddress}, {confirmedOrder.upazila}, {confirmedOrder.district}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Payment Method:</span>
+                <span className="font-semibold text-slate-900">
+                  {confirmedOrder.paymentMethod}
+                </span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-slate-200 text-base">
+                <span className="font-bold text-slate-800">Total Payable:</span>
+                <span className="font-extrabold text-orange-500">
+                  &#2547; {confirmedOrder.totalAmount.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/products"
+                className="px-6 py-3 rounded-xl bg-[#0b4da2] hover:bg-blue-800 text-white font-bold text-sm"
+              >
+                Continue Shopping
+              </Link>
+              <Link
+                href="/"
+                className="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm"
+              >
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        ) : !cartLoaded ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500">
+            Loading checkout...
+          </div>
+        ) : cart.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-4">
+            <h1 className="text-xl font-bold text-slate-800">
+              No items in your cart to checkout
+            </h1>
+            <Link
+              href="/products"
+              className="inline-block px-6 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm"
+            >
+              Browse Products
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="mb-6">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Checkout {lang === 'bn' ? '(Guest Checkout)' : '(Guest Checkout)'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Guest checkout & customer order — name, phone, district, upazila, full address & payment method
+              </p>
+            </div>
+
+            {errorMsg && (
+              <div className="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
+                {errorMsg}
+              </div>
+            )}
+
+            <form
+              onSubmit={handlePlaceOrder}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            >
+              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <h2 className="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">
+                  Delivery Information
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="017..."
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      District *
+                    </label>
+                    <select
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                    >
+                      {DISTRICTS_BD.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Upazila *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={upazila}
+                      onChange={(e) => setUpazila(e.target.value)}
+                      placeholder="e.g. Joypurhat Sadar"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Full Address *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={fullAddress}
+                    onChange={(e) => setFullAddress(e.target.value)}
+                    placeholder="House/road, landmark, full delivery address"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-2">
+                    Payment Method *
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {(['COD', 'bKash', 'Nagad'] as const).map((method) => (
+                      <button
+                        key={method}
+                        type="button"
+                        onClick={() => setPaymentMethod(method)}
+                        className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                          paymentMethod === method
+                            ? 'border-orange-500 bg-orange-50 text-slate-900 font-bold'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <p className="text-sm font-bold">
+                          {method === 'COD' ? 'Cash on Delivery (COD)' : method}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {method === 'COD' ? 'Pay upon delivery' : 'Manual verification'}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+
+                  {(paymentMethod === 'bKash' || paymentMethod === 'Nagad') && (
+                    <div className="mt-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
+                      <p className="text-xs text-slate-700">
+                        Send &#2547; {grandTotal.toLocaleString()} via {paymentMethod} and enter the
+                        Transaction ID or sender number below (manual verification):
+                      </p>
+                      <input
+                        type="text"
+                        value={transactionRef}
+                        onChange={(e) => setTransactionRef(e.target.value)}
+                        placeholder="e.g. TrxID 9A8B7C or sender 017..."
+                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Order Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Preferred call time or note..."
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0b4da2]"
+                  />
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <h2 className="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">
+                  Order Summary
+                </h2>
+
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  {cart.map((item, i) => (
+                    <div
+                      key={`${item.slug}-${i}`}
+                      className="flex items-center justify-between text-sm border-b border-slate-100 pb-2"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-800">{item.name}</p>
+                        <p className="text-xs text-slate-500">
+                          &#2547; {Number(item.price).toLocaleString()} x {item.qty}
+                        </p>
+                      </div>
+                      <span className="font-bold text-slate-900">
+                        &#2547; {(Number(item.price) * Number(item.qty)).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 text-sm border-t border-slate-100 pt-3">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal</span>
+                    <span className="font-bold text-slate-900">
+                      &#2547; {subtotal.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery ({district})</span>
+                    <span className="font-bold text-slate-900">
+                      &#2547; {deliveryCharge.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-base">
+                    <span className="font-extrabold text-slate-900">Total</span>
+                    <span className="text-xl font-extrabold text-orange-500">
+                      &#2547; {grandTotal.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 text-white font-bold text-sm sm:text-base transition shadow-sm cursor-pointer"
+                >
+                  {submitting ? 'Placing Order...' : 'Place Order'}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
