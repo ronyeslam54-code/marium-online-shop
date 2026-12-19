@@ -1,3 +1,4 @@
+﻿const DEMO_POPULAR_PRODUCTS: any[] = [];
 "use client";
 
 import Link from "next/link";
@@ -30,44 +31,7 @@ const SIDEBAR_CATEGORIES = [
   { label: "Others", slug: "others" },
 ];
 
-const DEMO_POPULAR_PRODUCTS: Product[] = [
-  {
-    id: "demo-1",
-    name: "Intel Core i5 6th Gen Processor",
-    slug: "intel-core-i5-6th-gen-processor",
-    price: 4500,
-    old_price: 5500,
-    rating: 4.8,
-    reviews_count: 50,
-  },
-  {
-    id: "demo-2",
-    name: "Gigabyte H110 Motherboard",
-    slug: "gigabyte-h110-motherboard",
-    price: 3000,
-    old_price: 3500,
-    rating: 4.7,
-    reviews_count: 35,
-  },
-  {
-    id: "demo-3",
-    name: "8GB DDR4 RAM",
-    slug: "8gb-ddr4-ram",
-    price: 2000,
-    old_price: 2500,
-    rating: 4.7,
-    reviews_count: 40,
-  },
-  {
-    id: "demo-4",
-    name: "Samsung 128GB SSD",
-    slug: "samsung-128gb-ssd",
-    price: 2500,
-    old_price: 3000,
-    rating: 4.8,
-    reviews_count: 60,
-  },
-];
+const FALLBACK_PRODUCTS: any[] = [];
 
 const BRANDS = [
   "INTEL",
@@ -433,7 +397,7 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {displayedProducts.slice(0, 4).map((item) => {
+                {displayedProducts.slice(0, 4).map((item: any) => {
                   const title = item.name || item.title || "Hardware Item";
                   const href = item.slug
                     ? `/products/${item.slug}`
