@@ -1019,7 +1019,72 @@ export default function AdminPage() {
         {/* TAB: REVIEWS */}
         {activeTab === "reviews" && <AdminReviewsTab />}
 
-        {/* TAB: SOLD */}
+                {/* TAB: TOTAL ITEMS */}
+        {activeTab === "items" && (
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Total Items ({products.length})</h3>
+                <p className="text-xs text-slate-500">Supabase products টেবিলের সব আইটেম</p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="border-b text-slate-600">
+                    <th className="py-2 pr-3">Product</th>
+                    <th className="py-2 px-3">Brand</th>
+                    <th className="py-2 px-3">Condition</th>
+                    <th className="py-2 px-3">Stock</th>
+                    <th className="py-2 px-3">Price</th>
+                    <th className="py-2 pl-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-6 text-center text-xs text-slate-500">
+                        কোনো আইটেম পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : (
+                    products.map((p: any) => (
+                      <tr key={p.id} className="border-b last:border-b-0">
+                        <td className="py-2.5 pr-3 font-medium text-slate-900">
+                          {p.name_en || p.name_bn || p.name || "Unnamed"}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600">{p.brand || "-"}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{p.condition || "-"}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{p.stock_quantity ?? p.stock_qty ?? 0}</td>
+                        <td className="py-2.5 px-3 font-semibold text-orange-600">
+                          ৳{p.selling_price ?? p.offer_price ?? p.regular_price ?? p.price ?? 0}
+                        </td>
+                        <td className="py-2.5 pl-3 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => startEditProduct(p)}
+                            className="rounded-lg border px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteProduct(p.id, p.name_en || p.name_bn || p.name || "Item")}
+                            className="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+{/* TAB: SOLD */}
         {activeTab === "sold" && (
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
             {filteredSold.length === 0 ? (
