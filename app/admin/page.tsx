@@ -151,7 +151,7 @@ export default function AdminPage() {
     try {
       const [ordersRes, productsRes, soldRes] = await Promise.all([
         supabase.from("orders").select("*").order("created_at", { ascending: false }),
-        supabase.from("products").select("*").order("id", { ascending: false }),
+        supabase.from("products").select("*").order("created_at", { ascending: false }),
         supabase.from("sold_items").select("*").order("sold_at", { ascending: false }),
       ]);
 
@@ -167,6 +167,9 @@ export default function AdminPage() {
 
       if (!productsRes.error && Array.isArray(productsRes.data)) {
         setProducts(productsRes.data as ProductRow[]);
+      } else if (productsRes.error) {
+        console.error("products fetch error:", productsRes.error);
+        setStatusMsg(`Products লোড হয়নি: ${productsRes.error.message}`);
       }
 
       if (!soldRes.error && Array.isArray(soldRes.data) && soldRes.data.length > 0) {
