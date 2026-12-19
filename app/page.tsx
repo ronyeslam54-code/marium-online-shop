@@ -1,5 +1,6 @@
-﻿const DEMO_POPULAR_PRODUCTS: any[] = [];
-"use client";
+﻿"use client";
+
+const DEMO_POPULAR_PRODUCTS: any[] = [];
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
