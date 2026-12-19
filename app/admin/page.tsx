@@ -341,7 +341,23 @@ export default function AdminPage() {
     try {
       await supabase.from("orders").delete().eq("order_code", orderCode);
     } catch {}
+  }  async function uploadDataUrlToBucket(dataUrl: string, index: number): Promise<string> {
+    if (!dataUrl.startsWith("data:")) return dataUrl;
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const stamp = Date.now();
+    const rand = Math.random().toString(36).slice(2, 8);
+    const filePath = "products/" + stamp + "-" + index + "-" + rand + "." + ext;
+    const { error } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, blob, { contentType: blob.type || "image/jpeg", upsert: false });
+    if (error) throw new Error(error.message);
+    const { data } = supabase.storage.from("product-images").getPublicUrl(filePath);
+    return data.publicUrl;
   }
+
+
 
   async function handleSaveProduct(e: FormEvent) {
     e.preventDefault();
@@ -353,6 +369,17 @@ export default function AdminPage() {
     const offNum = offerPrice.trim() !== "" ? Number(offerPrice) : null;
     const effectivePrice = offNum !== null && !Number.isNaN(offNum) && offNum > 0 ? offNum : regNum;
 
+    let uploadedUrls: string[] = [];
+    try {
+      uploadedUrls = await Promise.all(
+        (imagePreviews || []).map((src: string, idx: number) => uploadDataUrlToBucket(src, idx))
+      );
+    } catch (err: any) {
+      setStatusMsg(`ছবি আপলোড ব্যর্থ: ${err?.message || "Storage error"}`);
+      setSavingProduct(false);
+      return;
+    }
+
     const payload: Record<string, unknown> = {
       name: name.trim(),
       category,
@@ -361,8 +388,8 @@ export default function AdminPage() {
       price: effectivePrice,
       condition,
       warranty: warranty.trim() || null,
-      image_url: imagePreviews[0] || null,
-      images: imagePreviews,
+      image_url: uploadedUrls[0] || null,
+      images: uploadedUrls,
       description: description.trim() || null,
     };
 
