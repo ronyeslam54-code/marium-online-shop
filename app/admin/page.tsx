@@ -63,7 +63,7 @@ interface SoldRow {
   sold_at: string;
 }
 
-type AdminTab = "overview" | "orders" | "listing" | "sold" | "chat" | "reviews";
+type AdminTab = "overview" | "orders" | "listing" | "sold" | "chat" | "reviews" | "items";
 
 const CATEGORIES = [
   "Processor",
@@ -506,6 +506,7 @@ export default function AdminPage() {
     { id: "overview", label: "Dashboard" },
     { id: "orders", label: "Orders", badge: orders.length },
     { id: "listing", label: "Product Listing" },
+    { id: "items", label: "Total Items", badge: products.length },
     { id: "sold", label: "Sold Items", badge: soldItems.length },
     { id: "chat", label: "Live Chat" },
     { id: "reviews", label: "Reviews" },
@@ -669,6 +670,7 @@ export default function AdminPage() {
             { id: "overview" as AdminTab, label: "Profit & Overview" },
             { id: "orders" as AdminTab, label: `Orders (${orders.length})` },
             { id: "listing" as AdminTab, label: "Product Listing" },
+    { id: "items" as AdminTab, label: "Total Items" },
             { id: "sold" as AdminTab, label: `Sold (${soldItems.length})` },
           ].map((t) => (
             <button
