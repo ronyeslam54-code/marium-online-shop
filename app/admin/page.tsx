@@ -341,23 +341,29 @@ export default function AdminPage() {
     try {
       await supabase.from("orders").delete().eq("order_code", orderCode);
     } catch {}
-  }  async function uploadDataUrlToBucket(dataUrl: string, index: number): Promise<string> {
+  }
+
+  // Cloudinary-তে ছবি আপলোড করার ফাংশন
+  async function uploadImageToCloudinary(dataUrl: string, index: number): Promise<string> {
     if (!dataUrl.startsWith("data:")) return dataUrl;
     const res = await fetch(dataUrl);
     const blob = await res.blob();
-    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-    const stamp = Date.now();
-    const rand = Math.random().toString(36).slice(2, 8);
-    const filePath = "products/" + stamp + "-" + index + "-" + rand + "." + ext;
-    const { error } = await supabase.storage
-      .from("product-images")
-      .upload(filePath, blob, { contentType: blob.type || "image/jpeg", upsert: false });
-    if (error) throw new Error(error.message);
-    const { data } = supabase.storage.from("product-images").getPublicUrl(filePath);
-    return data.publicUrl;
+
+    const formData = new FormData();
+    formData.append("file", blob, `product-${Date.now()}-${index}.jpg`);
+    formData.append("upload_preset", "mariam site");
+
+    const cloudRes = await fetch("https://api.cloudinary.com/v1_1/n7emmf57/image/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    const cloudData = await cloudRes.json();
+    if (!cloudRes.ok || !cloudData.secure_url) {
+      throw new Error(cloudData?.error?.message || "Cloudinary upload failed");
+    }
+    return cloudData.secure_url;
   }
-
-
 
   async function handleSaveProduct(e: FormEvent) {
     e.preventDefault();
@@ -372,10 +378,10 @@ export default function AdminPage() {
     let uploadedUrls: string[] = [];
     try {
       uploadedUrls = await Promise.all(
-        (imagePreviews || []).map((src: string, idx: number) => uploadDataUrlToBucket(src, idx))
+        (imagePreviews || []).map((src: string, idx: number) => uploadImageToCloudinary(src, idx))
       );
     } catch (err: any) {
-      setStatusMsg(`ছবি আপলোড ব্যর্থ: ${err?.message || "Storage error"}`);
+      setStatusMsg(`ছবি আপলোড ব্যর্থ: ${err?.message || "Cloudinary error"}`);
       setSavingProduct(false);
       return;
     }
@@ -700,7 +706,7 @@ export default function AdminPage() {
             { id: "overview" as AdminTab, label: "Profit & Overview" },
             { id: "orders" as AdminTab, label: `Orders (${orders.length})` },
             { id: "listing" as AdminTab, label: "Product Listing" },
-    { id: "items" as AdminTab, label: "Total Items" },
+            { id: "items" as AdminTab, label: "Total Items" },
             { id: "sold" as AdminTab, label: `Sold (${soldItems.length})` },
           ].map((t) => (
             <button
@@ -1049,7 +1055,7 @@ export default function AdminPage() {
         {/* TAB: REVIEWS */}
         {activeTab === "reviews" && <AdminReviewsTab />}
 
-                {/* TAB: TOTAL ITEMS */}
+        {/* TAB: TOTAL ITEMS */}
         {activeTab === "items" && (
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1114,7 +1120,7 @@ export default function AdminPage() {
           </div>
         )}
 
-{/* TAB: SOLD */}
+        {/* TAB: SOLD */}
         {activeTab === "sold" && (
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
             {filteredSold.length === 0 ? (
