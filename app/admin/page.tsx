@@ -85,7 +85,7 @@ export default function AdminPage() {
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("listing");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [soldItems, setSoldItems] = useState<SoldRow[]>([]);
@@ -343,7 +343,6 @@ export default function AdminPage() {
     } catch {}
   }
 
-  // Supabase Storage-এ ছবি আপলোড
   async function uploadDataUrlToBucket(dataUrl: string, index: number): Promise<string> {
     if (!dataUrl.startsWith("data:")) return dataUrl;
     const res = await fetch(dataUrl);
@@ -651,54 +650,56 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
-              ৳
+        {activeTab === "overview" && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
+                ৳
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Net Profit (Sold)</p>
+                <p className="text-xl font-black text-slate-900">
+                  ৳{metrics.totalProfit.toLocaleString()}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Net Profit (Sold)</p>
-              <p className="text-xl font-black text-slate-900">
-                ৳{metrics.totalProfit.toLocaleString()}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
-              🛒
+            <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
+                🛒
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Total Sales</p>
+                <p className="text-xl font-black text-slate-900">
+                  ৳{metrics.totalSales.toLocaleString()}
+                </p>
+                <p className="text-[10px] text-slate-400">
+                  Delivery: ৳{metrics.totalDelivery.toLocaleString()}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Total Sales</p>
-              <p className="text-xl font-black text-slate-900">
-                ৳{metrics.totalSales.toLocaleString()}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                Delivery: ৳{metrics.totalDelivery.toLocaleString()}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
-              ⏱
+            <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
+                ⏱
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Pending Orders</p>
+                <p className="text-xl font-black text-[#f97316]">{metrics.pendingCount}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Pending Orders</p>
-              <p className="text-xl font-black text-[#f97316]">{metrics.pendingCount}</p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
-              📦
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Out of Stock</p>
-              <p className="text-xl font-black text-[#f97316]">{metrics.outOfStockCount}</p>
+            <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
+                📦
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Out of Stock</p>
+                <p className="text-xl font-black text-[#f97316]">{metrics.outOfStockCount}</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
           {[
@@ -1049,65 +1050,117 @@ export default function AdminPage() {
 
         {activeTab === "items" && (
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Total Items ({products.length})</h3>
-                <p className="text-xs text-slate-500">Supabase products টেবিলের সব আইটেম</p>
-              </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Total Items ({filteredProducts.length})
+              </h3>
+              <p className="text-xs text-slate-500">
+                প্রতিটি প্রোডাক্টের ছবি ও সম্পূর্ণ বিবরণ
+              </p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr className="border-b text-slate-600">
-                    <th className="py-2 pr-3">Product</th>
-                    <th className="py-2 px-3">Brand</th>
-                    <th className="py-2 px-3">Condition</th>
-                    <th className="py-2 px-3">Stock</th>
-                    <th className="py-2 px-3">Price</th>
-                    <th className="py-2 pl-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-6 text-center text-xs text-slate-500">
-                        কোনো আইটেম পাওয়া যায়নি।
-                      </td>
-                    </tr>
-                  ) : (
-                    products.map((p: any) => (
-                      <tr key={p.id} className="border-b last:border-b-0">
-                        <td className="py-2.5 pr-3 font-medium text-slate-900">
-                          {p.name_en || p.name_bn || p.name || "Unnamed"}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-600">{p.brand || "-"}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{p.condition || "-"}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{p.stock_quantity ?? p.stock_qty ?? 0}</td>
-                        <td className="py-2.5 px-3 font-semibold text-orange-600">
-                          ৳{p.selling_price ?? p.offer_price ?? p.regular_price ?? p.price ?? 0}
-                        </td>
-                        <td className="py-2.5 pl-3 text-right space-x-2 whitespace-nowrap">
+
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500">
+                কোনো আইটেম পাওয়া যায়নি।
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {filteredProducts.map((p) => {
+                  const imgSrc =
+                    (Array.isArray(p.images) && p.images.length > 0 ? p.images[0] : null) ||
+                    p.image_url ||
+                    "";
+                  const priceToShow =
+                    p.offer_price !== null && p.offer_price !== undefined && Number(p.offer_price) > 0
+                      ? Number(p.offer_price)
+                      : Number(p.price ?? p.regular_price ?? 0);
+
+                  return (
+                    <div
+                      key={p.id}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                    >
+                      <div className="h-44 w-full bg-slate-100">
+                        {imgSrc ? (
+                          <img
+                            src={imgSrc}
+                            alt={p.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
+                            No Image
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-1 flex-col gap-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-extrabold text-slate-900">{p.name}</h4>
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-[#f97316]">
+                            {p.condition || "Used"}
+                          </span>
+                        </div>
+
+                        <p className="text-xs font-semibold text-slate-500">
+                          Category: {p.category || "General"}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-black text-[#f97316]">
+                            ৳{priceToShow.toLocaleString()}
+                          </span>
+                          {p.regular_price &&
+                            Number(p.regular_price) > priceToShow && (
+                              <span className="text-xs text-slate-400 line-through">
+                                ৳{Number(p.regular_price).toLocaleString()}
+                              </span>
+                            )}
+                          <span
+                            className={`ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              Number(p.stock_qty ?? 0) > 0
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-600"
+                            }`}
+                          >
+                            Stock: {Number(p.stock_qty ?? 0)}
+                          </span>
+                        </div>
+
+                        {p.warranty && (
+                          <p className="text-[11px] text-slate-500">
+                            <span className="font-bold">Warranty:</span> {p.warranty}
+                          </p>
+                        )}
+
+                        {p.description && (
+                          <p className="line-clamp-3 text-xs text-slate-600">
+                            {p.description}
+                          </p>
+                        )}
+
+                        <div className="mt-auto flex items-center gap-2 pt-3">
                           <button
                             type="button"
                             onClick={() => startEditProduct(p)}
-                            className="rounded-lg border px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                            className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
-                            onClick={() => void handleDeleteProduct(p.id, p.name_en || p.name_bn || p.name || "Item")}
-                            className="rounded-lg border border-rose-200 px-3 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                            onClick={() => void handleDeleteProduct(p.id, p.name)}
+                            className="flex-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50"
                           >
                             Delete
                           </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
