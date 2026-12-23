@@ -8,6 +8,11 @@ import AdminReviewsTab from "@/components/AdminReviewsTab";
 
 const ADMIN_PIN = "1234";
 
+const CLOUDINARY_CLOUD_NAME =
+  (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "n7emmf57").trim();
+const CLOUDINARY_UPLOAD_PRESET =
+  (process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "mariam_site").trim().replace(/\s+/g, "_");
+
 interface OrderItem {
   id?: string | number;
   name: string;
@@ -343,20 +348,28 @@ export default function AdminPage() {
     } catch {}
   }
 
-  // Cloudinary-তে ছবি আপলোড করার ফাংশন (প্রিসেটের নাম স্পেস ছাড়া)
+  // Cloudinary-তে ছবি আপলোড করার ফাংশন
   async function uploadImageToCloudinary(dataUrl: string, index: number): Promise<string> {
     if (!dataUrl.startsWith("data:")) return dataUrl;
+
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
+      throw new Error("Cloudinary config missing (Cloud Name / Upload Preset)");
+    }
+
     const res = await fetch(dataUrl);
     const blob = await res.blob();
 
     const formData = new FormData();
     formData.append("file", blob, `product-${Date.now()}-${index}.jpg`);
-    formData.append("upload_preset", "mariam_site"); // স্পেস ছাড়া প্রিসেট নাম
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
-    const cloudRes = await fetch("https://api.cloudinary.com/v1_1/n7emmf57/image/upload", {
-      method: "POST",
-      body: formData,
-    });
+    const cloudRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
 
     const cloudData = await cloudRes.json();
     if (!cloudRes.ok || !cloudData.secure_url) {
