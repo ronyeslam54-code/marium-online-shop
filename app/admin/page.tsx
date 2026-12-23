@@ -343,7 +343,7 @@ export default function AdminPage() {
     } catch {}
   }
 
-  // Cloudinary-তে ছবি আপলোড করার ফাংশন
+  // Cloudinary-তে ছবি আপলোড করার ফাংশন (প্রিসেটের নাম স্পেস ছাড়া)
   async function uploadImageToCloudinary(dataUrl: string, index: number): Promise<string> {
     if (!dataUrl.startsWith("data:")) return dataUrl;
     const res = await fetch(dataUrl);
@@ -351,7 +351,7 @@ export default function AdminPage() {
 
     const formData = new FormData();
     formData.append("file", blob, `product-${Date.now()}-${index}.jpg`);
-    formData.append("upload_preset", "mariam site");
+    formData.append("upload_preset", "mariam_site"); // স্পেস ছাড়া প্রিসেট নাম
 
     const cloudRes = await fetch("https://api.cloudinary.com/v1_1/n7emmf57/image/upload", {
       method: "POST",
@@ -404,42 +404,47 @@ export default function AdminPage() {
       payload.stock_qty = 1;
     }
 
-    if (editingId !== null) {
-      const { data, error } = await supabase
-        .from("products")
-        .update(payload)
-        .eq("id", editingId)
-        .select()
-        .single();
-      if (error) {
-        setStatusMsg(`আপডেট ব্যর্থ: ${error.message}`);
-      } else if (data) {
-        setProducts((prev) => prev.map((p) => (p.id === editingId ? (data as ProductRow) : p)));
-        setStatusMsg("প্রোডাক্ট আপডেট হয়েছে!");
-        clearForm();
+    try {
+      if (editingId !== null) {
+        const { data, error } = await supabase
+          .from("products")
+          .update(payload)
+          .eq("id", editingId)
+          .select()
+          .single();
+        if (error) {
+          setStatusMsg(`আপডেট ব্যর্থ: ${error.message}`);
+        } else if (data) {
+          setProducts((prev) => prev.map((p) => (p.id === editingId ? (data as ProductRow) : p)));
+          setStatusMsg("প্রোডাক্ট আপডেট হয়েছে!");
+          clearForm();
+        }
+      } else {
+        const slug =
+          name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "") +
+          "-" +
+          Date.now().toString().slice(-4);
+        const { data, error } = await supabase
+          .from("products")
+          .insert({ ...payload, slug })
+          .select()
+          .single();
+        if (error) {
+          setStatusMsg(`আপলোড ব্যর্থ: ${error.message}`);
+        } else if (data) {
+          setProducts((prev) => [data as ProductRow, ...prev]);
+          setStatusMsg("নতুন প্রোডাক্ট সংরক্ষণ হয়েছে!");
+          clearForm();
+        }
       }
-    } else {
-      const slug =
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") +
-        "-" +
-        Date.now().toString().slice(-4);
-      const { data, error } = await supabase
-        .from("products")
-        .insert({ ...payload, slug })
-        .select()
-        .single();
-      if (error) {
-        setStatusMsg(`আপলোড ব্যর্থ: ${error.message}`);
-      } else if (data) {
-        setProducts((prev) => [data as ProductRow, ...prev]);
-        setStatusMsg("নতুন প্রোডাক্ট সংরক্ষণ হয়েছে!");
-        clearForm();
-      }
+    } catch (err: any) {
+      setStatusMsg(`আপলোড ব্যর্থ: ${err?.message || "Supabase connection error"}`);
+    } finally {
+      setSavingProduct(false);
     }
-    setSavingProduct(false);
   }
 
   async function handleStockAdjust(id: string | number, delta: number) {
