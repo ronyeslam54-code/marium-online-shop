@@ -8,10 +8,15 @@ import AdminReviewsTab from "@/components/AdminReviewsTab";
 
 const ADMIN_PIN = "1234";
 
-const CLOUDINARY_CLOUD_NAME =
-  (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "n7emmf57").trim();
-const CLOUDINARY_UPLOAD_PRESET =
-  (process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "mariam_site").trim().replace(/\s+/g, "_");
+// কোটেশন ও স্পেস অটো রিমুভ করবে
+const CLOUDINARY_CLOUD_NAME = (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "n7emmf57")
+  .replace(/["']/g, "")
+  .trim();
+
+const CLOUDINARY_UPLOAD_PRESET = (process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "mariam_site")
+  .replace(/["']/g, "")
+  .trim()
+  .replace(/\s+/g, "_");
 
 interface OrderItem {
   id?: string | number;
@@ -373,7 +378,9 @@ export default function AdminPage() {
 
     const cloudData = await cloudRes.json();
     if (!cloudRes.ok || !cloudData.secure_url) {
-      throw new Error(cloudData?.error?.message || "Cloudinary upload failed");
+      throw new Error(
+        `${cloudData?.error?.message || "Cloudinary upload failed"} [cloud:${CLOUDINARY_CLOUD_NAME}, preset:${CLOUDINARY_UPLOAD_PRESET}]`
+      );
     }
     return cloudData.secure_url;
   }
