@@ -8,16 +8,6 @@ import AdminReviewsTab from "@/components/AdminReviewsTab";
 
 const ADMIN_PIN = "1234";
 
-// কোটেশন ও স্পেস অটো রিমুভ করবে
-const CLOUDINARY_CLOUD_NAME = (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "n7emmf57")
-  .replace(/["']/g, "")
-  .trim();
-
-const CLOUDINARY_UPLOAD_PRESET = (process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "mariam_site")
-  .replace(/["']/g, "")
-  .trim()
-  .replace(/\s+/g, "_");
-
 interface OrderItem {
   id?: string | number;
   name: string;
@@ -353,36 +343,24 @@ export default function AdminPage() {
     } catch {}
   }
 
-  // Cloudinary-তে ছবি আপলোড করার ফাংশন
-  async function uploadImageToCloudinary(dataUrl: string, index: number): Promise<string> {
+  // Supabase Storage-এ ছবি আপলোড
+  async function uploadDataUrlToBucket(dataUrl: string, index: number): Promise<string> {
     if (!dataUrl.startsWith("data:")) return dataUrl;
-
-    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
-      throw new Error("Cloudinary config missing (Cloud Name / Upload Preset)");
-    }
-
     const res = await fetch(dataUrl);
     const blob = await res.blob();
+    const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+    const stamp = Date.now();
+    const rand = Math.random().toString(36).slice(2, 8);
+    const filePath = `products/${stamp}-${index}-${rand}.${ext}`;
 
-    const formData = new FormData();
-    formData.append("file", blob, `product-${Date.now()}-${index}.jpg`);
-    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    const { error } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, blob, { contentType: blob.type || "image/jpeg", upsert: false });
 
-    const cloudRes = await fetch(
-      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+    if (error) throw new Error(error.message);
 
-    const cloudData = await cloudRes.json();
-    if (!cloudRes.ok || !cloudData.secure_url) {
-      throw new Error(
-        `${cloudData?.error?.message || "Cloudinary upload failed"} [cloud:${CLOUDINARY_CLOUD_NAME}, preset:${CLOUDINARY_UPLOAD_PRESET}]`
-      );
-    }
-    return cloudData.secure_url;
+    const { data } = supabase.storage.from("product-images").getPublicUrl(filePath);
+    return data.publicUrl;
   }
 
   async function handleSaveProduct(e: FormEvent) {
@@ -398,10 +376,10 @@ export default function AdminPage() {
     let uploadedUrls: string[] = [];
     try {
       uploadedUrls = await Promise.all(
-        (imagePreviews || []).map((src: string, idx: number) => uploadImageToCloudinary(src, idx))
+        (imagePreviews || []).map((src: string, idx: number) => uploadDataUrlToBucket(src, idx))
       );
     } catch (err: any) {
-      setStatusMsg(`ছবি আপলোড ব্যর্থ: ${err?.message || "Cloudinary error"}`);
+      setStatusMsg(`ছবি আপলোড ব্যর্থ: ${err?.message || "Storage error"}`);
       setSavingProduct(false);
       return;
     }
@@ -575,7 +553,6 @@ export default function AdminPage() {
 
   return (
     <div className="flex min-h-screen bg-[#f6f7f9] text-slate-900">
-      {/* Left Sidebar */}
       <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-4">
         <div>
           <div className="mb-5 border-b border-slate-100 pb-4">
@@ -645,7 +622,6 @@ export default function AdminPage() {
         </div>
       </aside>
 
-      {/* Main Workspace */}
       <main className="flex-1 space-y-5 p-5 lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -675,7 +651,6 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* 4 KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-xl font-black text-[#f97316]">
@@ -725,7 +700,6 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Horizontal Tab Bar */}
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
           {[
             { id: "overview" as AdminTab, label: "Profit & Overview" },
@@ -754,7 +728,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="mb-3 text-base font-extrabold text-slate-900">Product Profit Breakdown</h2>
@@ -778,7 +751,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB: ORDERS */}
         {activeTab === "orders" && (
           <div className="space-y-3">
             {filteredOrders.length === 0 ? (
@@ -827,7 +799,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB: PRODUCT LISTING */}
         {activeTab === "listing" && (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -1027,7 +998,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Product List */}
             <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
               {filteredProducts.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -1074,13 +1044,9 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB: LIVE CHAT */}
         {activeTab === "chat" && <AdminLiveChatTab />}
-
-        {/* TAB: REVIEWS */}
         {activeTab === "reviews" && <AdminReviewsTab />}
 
-        {/* TAB: TOTAL ITEMS */}
         {activeTab === "items" && (
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1145,7 +1111,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB: SOLD */}
         {activeTab === "sold" && (
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
             {filteredSold.length === 0 ? (
