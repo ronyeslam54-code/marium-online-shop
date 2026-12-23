@@ -169,7 +169,7 @@ export default function AdminPage() {
         setProducts(productsRes.data as ProductRow[]);
       } else if (productsRes.error) {
         console.error("products fetch error:", productsRes.error);
-        setStatusMsg(`Products লোড হয়নি: ${productsRes.error.message}`);
+        setStatusMsg(`Products লোড হয়নি: ${productsRes.error.message}`);
       }
 
       if (!soldRes.error && Array.isArray(soldRes.data) && soldRes.data.length > 0) {
