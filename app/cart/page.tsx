@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -109,7 +109,7 @@ export default function CartPage() {
                           <img
                             src={item.image_url}
                             alt={item.name}
-                            className="w-full h-full object-contain p-1.5"
+                            className="w-full h-full object-cover p-1.5"
                           />
                         ) : (
                           <div className="w-8 h-8 rounded bg-orange-500/80"></div>

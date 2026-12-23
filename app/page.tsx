@@ -417,7 +417,7 @@ export default function HomePage() {
                             <img
                               src={item.image_url}
                               alt={title}
-                              className="h-full w-full object-contain"
+                              className="h-full w-full object-cover"
                             />
                           ) : (
                             <span className="text-xs font-semibold text-slate-400">
