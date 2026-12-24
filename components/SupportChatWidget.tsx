@@ -9,9 +9,18 @@ type WidgetMsg = {
   created_at?: string;
 };
 
+type BubblePos = {
+  x: number;
+  y: number;
+  side: "left" | "right";
+};
+
 const SESSION_KEY = "mct_support_session_id";
 const PROFILE_KEY = "mct_support_customer_profile";
+const POS_KEY = "mct_support_bubble_pos";
 const AVATAR_SRC = "/live-chat-badge.png";
+const BUBBLE_SIZE = 96;
+const EDGE_MARGIN = 16;
 
 const QUICK_REPLIES = [
   { label: "পণ্যের দাম জানতে চাই", icon: "cart" },
@@ -41,6 +50,20 @@ function getOrCreateSessionId() {
     window.localStorage.setItem(SESSION_KEY, sid);
   }
   return sid;
+}
+
+function clampBubblePos(x: number, y: number, side?: "left" | "right"): BubblePos {
+  if (typeof window === "undefined") {
+    return { x: 0, y: 0, side: "right" };
+  }
+  const maxX = Math.max(EDGE_MARGIN, window.innerWidth - BUBBLE_SIZE - EDGE_MARGIN);
+  const maxY = Math.max(EDGE_MARGIN, window.innerHeight - BUBBLE_SIZE - EDGE_MARGIN);
+  const clampedY = Math.min(Math.max(EDGE_MARGIN, y), maxY);
+  const centerX = x + BUBBLE_SIZE / 2;
+  const targetSide: "left" | "right" =
+    side ?? (centerX < window.innerWidth / 2 ? "left" : "right");
+  const snappedX = targetSide === "left" ? EDGE_MARGIN : maxX;
+  return { x: snappedX, y: clampedY, side: targetSide };
 }
 
 function formatTime(iso?: string) {
@@ -146,6 +169,24 @@ export default function SupportChatWidget() {
   const [messages, setMessages] = useState<WidgetMsg[]>(INITIAL_MESSAGES);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
 
+  const [pos, setPos] = useState<BubblePos>({ x: 0, y: 0, side: "right" });
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -162,6 +203,82 @@ export default function SupportChatWidget() {
     } catch {
       // ignore storage errors
     }
+
+    const defaultPos = clampBubblePos(
+      window.innerWidth - BUBBLE_SIZE - EDGE_MARGIN,
+      window.innerHeight - BUBBLE_SIZE - 48,
+      "right"
+    );
+    try {
+      const savedPos = window.localStorage.getItem(POS_KEY);
+      if (savedPos) {
+        const parsed = JSON.parse(savedPos) as Partial<BubblePos>;
+        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+          setPos(clampBubblePos(parsed.x, parsed.y, parsed.side));
+          return;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setPos(defaultPos);
+  }, []);
+
+  useEffect(() => {
+    function handleResize() {
+      setPos((prev) => clampBubblePos(prev.x, prev.y, prev.side));
+    }
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    function onPointerMove(e: PointerEvent) {
+      if (!dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.hypot(dx, dy) > 6) {
+        dragRef.current.moved = true;
+      }
+      const maxX = Math.max(EDGE_MARGIN, window.innerWidth - BUBBLE_SIZE - EDGE_MARGIN);
+      const maxY = Math.max(EDGE_MARGIN, window.innerHeight - BUBBLE_SIZE - EDGE_MARGIN);
+      const nextX = Math.min(Math.max(EDGE_MARGIN, dragRef.current.originX + dx), maxX);
+      const nextY = Math.min(Math.max(EDGE_MARGIN, dragRef.current.originY + dy), maxY);
+      const side: "left" | "right" =
+        nextX + BUBBLE_SIZE / 2 < window.innerWidth / 2 ? "left" : "right";
+      setPos({ x: nextX, y: nextY, side });
+    }
+
+    function onPointerUp() {
+      if (!dragRef.current.active) return;
+      const wasMoved = dragRef.current.moved;
+      dragRef.current.active = false;
+      setDragging(false);
+
+      if (wasMoved) {
+        setPos((prev) => {
+          const snapped = clampBubblePos(prev.x, prev.y);
+          try {
+            window.localStorage.setItem(POS_KEY, JSON.stringify(snapped));
+          } catch {
+            // ignore storage errors
+          }
+          return snapped;
+        });
+      } else {
+        setOpen(true);
+        setMinimized(false);
+      }
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
   }, []);
 
   useEffect(() => {
@@ -278,24 +395,50 @@ export default function SupportChatWidget() {
     return (
       <button
         type="button"
-        onClick={() => {
-          setOpen(true);
-          setMinimized(false);
+        onPointerDown={(e) => {
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          dragRef.current = {
+            active: true,
+            moved: false,
+            startX: e.clientX,
+            startY: e.clientY,
+            originX: pos.x,
+            originY: pos.y,
+          };
+          setDragging(true);
         }}
         aria-label="Open Live Chat"
-        className="fixed bottom-4 right-4 z-50 transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none"
+        style={{
+          left: `${pos.x}px`,
+          top: `${pos.y}px`,
+          width: `${BUBBLE_SIZE}px`,
+          height: `${BUBBLE_SIZE}px`,
+          touchAction: "none",
+          transition: dragging
+            ? "none"
+            : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 220ms ease-out, transform 180ms ease",
+        }}
+        className={`fixed z-50 select-none focus:outline-none ${
+          dragging ? "cursor-grabbing scale-105" : "cursor-grab hover:scale-105 active:scale-95"
+        }`}
       >
         <img
           src={AVATAR_SRC}
           alt="MCT Live Chat"
-          className="h-24 w-24 object-contain drop-shadow-xl"
+          draggable={false}
+          className="h-full w-full object-contain drop-shadow-xl"
         />
       </button>
     );
   }
 
+  const panelPositionClass =
+    pos.side === "left" ? "bottom-4 left-4" : "bottom-4 right-4";
+
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex w-[410px] max-w-[95vw] flex-col overflow-hidden rounded-3xl border border-orange-200 bg-[#fffaf5] shadow-2xl">
+    <div
+      className={`fixed ${panelPositionClass} z-50 flex w-[410px] max-w-[95vw] flex-col overflow-hidden rounded-3xl border border-orange-200 bg-[#fffaf5] shadow-2xl`}
+    >
       <div className="flex items-center justify-between bg-gradient-to-r from-[#ff7a00] via-[#ff6a00] to-[#ff8c1a] px-4 py-3 text-white">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative h-12 w-12 shrink-0">
