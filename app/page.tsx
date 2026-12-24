@@ -193,7 +193,7 @@ export default function HomePage() {
           {/* Left Category Sidebar */}
           <aside className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-[#0b172a] lg:col-span-3">
             <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800/80">
-              {SIDEBAR_CATEGORIES.map((cat) => (
+              => (
                 <li key={cat.slug}>
                   <Link
                     href={`/category/${cat.slug}`}
@@ -208,7 +208,7 @@ export default function HomePage() {
           </aside>
 
           {/* Hero Banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-gradient-to-r from-[#071952] via-[#0b3b91] to-[#1165e8] p-6 text-white shadow-md dark:border-slate-800 dark:from-[#061124] dark:via-[#0a2347] dark:to-[#0d3b66] sm:p-10 lg:col-span-9">
+          <div className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-gradient-to-r from-[#071952] via-[#0b3b91] to-[#1165e8] p-6 text-white shadow-md dark:border-slate-800 dark:from-[#061124] dark:via-[#0a2347] dark:to-[#0d3b66] sm:p-10 col-span-full">
             <div className="absolute top-4 right-4 rounded-md bg-amber-400 px-3 py-1.5 text-center text-xs font-extrabold tracking-wide text-slate-950 shadow">
               COD
               <span className="block text-[10px] font-bold">Available</span>
@@ -530,5 +530,6 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
