@@ -244,7 +244,7 @@ export default function CategoryClient({ slug: propSlug }: { slug?: string }) {
                   </h2>
                   <div className="mt-3 flex items-center justify-between">
                     <span className="text-base font-extrabold text-[#0b57d0] dark:text-blue-400">
-                      {typeof p.price === "number" ? `à§³${p.price.toLocaleString("en-US")}` : "Price on call"}
+                      {typeof p.price === "number" ? `৳${p.price.toLocaleString("en-US")}` : "Price on call"}
                     </span>
                     <span className="text-xs font-semibold text-slate-500 group-hover:text-[#0b57d0]">
                       Details â†’

@@ -254,12 +254,12 @@ export default function HomePage() {
                         <div className="mt-1.5 flex items-baseline gap-2">
                           <span className="text-base font-extrabold text-[#0b57d0] dark:text-sky-400">
                             {typeof item.price === "number"
-                              ? `à§³${item.price.toLocaleString()}`
-                              : "à§³0"}
+                              ? `৳${item.price.toLocaleString()}`
+                              : "৳0"}
                           </span>
                           {typeof item.old_price === "number" && (
                             <span className="text-xs text-slate-400 line-through">
-                              à§³{item.old_price.toLocaleString()}
+                              ৳{item.old_price.toLocaleString()}
                             </span>
                           )}
                         </div>
