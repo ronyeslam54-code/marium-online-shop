@@ -20,17 +20,7 @@ interface Product {
   reviews_count?: number;
 }
 
-const SIDEBAR_CATEGORIES = [
-  { label: "Desktop PC & Laptops", slug: "desktop-pc-laptops" },
-  { label: "Computer Components", slug: "computer-components" },
-  { label: "Monitor", slug: "monitor" },
-  { label: "Keyboard & Mouse", slug: "keyboard-mouse" },
-  { label: "Headphone & Speaker", slug: "headphone-speaker" },
-  { label: "Storage (SSD / HDD)", slug: "storage-ssd-hdd" },
-  { label: "Networking Devices", slug: "networking-devices" },
-  { label: "Printer & Accessories", slug: "printer-accessories" },
-  { label: "Others", slug: "others" },
-];
+const SIDEBAR_CATEGORIES: { label: string; slug: string }[] = [];
 
 const FALLBACK_PRODUCTS: any[] = [];
 
@@ -540,4 +530,5 @@ export default function HomePage() {
     </div>
   );
 }
+
 
