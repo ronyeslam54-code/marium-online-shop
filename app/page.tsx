@@ -81,7 +81,7 @@ export default function HomePage() {
           setProducts(data);
         }
       } catch {
-        // ফলব্যাক প্রোডাক্ট দেখানো হবে
+        // à¦«à¦²à¦¬à§à¦¯à¦¾à¦• à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦¦à§‡à¦–à¦¾à¦¨à§‹ à¦¹à¦¬à§‡
       } finally {
         if (active) setLoading(false);
       }
@@ -103,7 +103,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              🛡
+              ðŸ›¡
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -117,7 +117,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              🚚
+              ðŸšš
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -131,7 +131,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              🎧
+              ðŸŽ§
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -145,7 +145,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              ↻
+              â†»
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -178,7 +178,7 @@ export default function HomePage() {
 
             <div className="my-6 flex h-44 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-center">
               <div>
-                <p className="text-3xl">💻</p>
+                <p className="text-3xl">ðŸ’»</p>
                 <p className="mt-2 text-xs font-semibold text-blue-100">
                   Tested Desktop &amp; Parts
                 </p>
@@ -200,10 +200,10 @@ export default function HomePage() {
                 </h2>
               </div>
               <Link
-                href="/products"
+                href="/category/all"
                 className="text-xs font-semibold text-[#0b57d0] hover:underline dark:text-sky-400"
               >
-                All Products →
+                All Products â†’
               </Link>
             </div>
 
@@ -254,17 +254,17 @@ export default function HomePage() {
                         <div className="mt-1.5 flex items-baseline gap-2">
                           <span className="text-base font-extrabold text-[#0b57d0] dark:text-sky-400">
                             {typeof item.price === "number"
-                              ? `৳${item.price.toLocaleString()}`
-                              : "৳0"}
+                              ? `à§³${item.price.toLocaleString()}`
+                              : "à§³0"}
                           </span>
                           {typeof item.old_price === "number" && (
                             <span className="text-xs text-slate-400 line-through">
-                              ৳{item.old_price.toLocaleString()}
+                              à§³{item.old_price.toLocaleString()}
                             </span>
                           )}
                         </div>
                         <p className="mt-1 text-xs text-amber-500">
-                          ★ {item.rating ?? 4.8}{" "}
+                          â˜… {item.rating ?? 4.8}{" "}
                           <span className="text-slate-400">
                             ({item.reviews_count ?? 30}+)
                           </span>
@@ -275,7 +275,7 @@ export default function HomePage() {
                         href={href}
                         className="mt-3 block w-full rounded-lg bg-[#0b57d0] py-2 text-center text-xs font-bold text-white transition hover:bg-[#0842a0] dark:bg-[#00a8e8] dark:text-slate-950 dark:hover:bg-[#1ab8f5]"
                       >
-                        🛒 View / Add to Cart
+                        ðŸ›’ View / Add to Cart
                       </Link>
                     </div>
                   );
@@ -293,25 +293,25 @@ export default function HomePage() {
               <ul className="mt-3 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓
+                    âœ“
                   </span>
                   <span>Genuine Products</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓
+                    âœ“
                   </span>
                   <span>Competitive Price</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓
+                    âœ“
                   </span>
                   <span>Professional Service</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓
+                    âœ“
                   </span>
                   <span>COD Anywhere in Bangladesh</span>
                 </li>
@@ -320,7 +320,7 @@ export default function HomePage() {
 
             <div className="rounded-xl bg-gradient-to-br from-[#081f5c] to-[#0b57d0] p-5 text-white shadow-sm dark:border dark:border-slate-800 dark:from-[#061124] dark:to-[#0b2545]">
               <p className="text-xs font-semibold text-blue-200">
-                🎧 Need Help?
+                ðŸŽ§ Need Help?
               </p>
               <p className="mt-1 text-sm font-bold">Call or WhatsApp Now</p>
               <div className="mt-3">
