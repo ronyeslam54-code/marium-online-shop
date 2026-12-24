@@ -1,83 +1,118 @@
 ﻿"use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import React, { FormEvent, useEffect, useRef, useState } from "react";
 
-interface ChatSession {
+type ChatSession = {
   session_id: string;
   customer_name?: string | null;
-  phone?: string | null;
-  status: "bot" | "waiting_agent" | "agent_active" | "closed";
-  unread_for_admin: number;
+  customer_phone?: string | null;
   last_message?: string | null;
-  last_message_at: string;
-}
+  status?: string | null;
+  updated_at?: string | null;
+};
 
-interface ChatMsg {
-  id: string;
-  session_id: string;
-  sender: "customer" | "bot" | "agent";
-  message: string;
-  created_at: string;
-}
+type ChatMsg = {
+  id?: string | number;
+  conversation_id?: string;
+  sender: string;
+  text: string;
+  created_at?: string;
+};
 
 export default function AdminLiveChatTab() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
   const selectedRef = useRef("");
   selectedRef.current = selectedId;
+  const fetchingRef = useRef(false);
 
-  async function loadSessions() {
+  async function fetchSessions(keepSelection = true) {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
       const res = await fetch("/api/support-chat", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "Failed to load chats");
+        return;
+      }
       const list: ChatSession[] = Array.isArray(data.sessions) ? data.sessions : [];
       setSessions(list);
-      if (!selectedRef.current && list.length > 0) {
-        setSelectedId(list[0].session_id);
+      setErrorMsg("");
+
+      if (list.length > 0) {
+        const current = selectedRef.current;
+        const exists = list.some((s) => s.session_id === current);
+        if (!keepSelection || !current || !exists) {
+          setSelectedId(list[0].session_id);
+        }
       }
-    } catch {}
+    } finally {
+      fetchingRef.current = false;
+    }
   }
 
-  async function loadMessages(sid: string) {
+  async function loadMessages(sid: string, showSpinner = false) {
     if (!sid) return;
+    if (showSpinner) setLoadingMsgs(true);
     try {
-      const res = await fetch(`/api/support-chat?session_id=${encodeURIComponent(sid)}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data.messages)) setMessages(data.messages);
-    } catch {}
+      const res = await fetch(
+        `/api/support-chat?session_id=${encodeURIComponent(sid)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.messages)) {
+        if (selectedRef.current === sid) {
+          setMessages(data.messages);
+        }
+      }
+    } finally {
+      if (showSpinner) setLoadingMsgs(false);
+    }
   }
 
   useEffect(() => {
-    void loadSessions();
+    void fetchSessions(false);
     const t = window.setInterval(() => {
-      void loadSessions();
-      if (selectedRef.current) void loadMessages(selectedRef.current);
-    }, 2500);
+      void fetchSessions(true);
+      if (selectedRef.current) {
+        void loadMessages(selectedRef.current, false);
+      }
+    }, 3000);
     return () => window.clearInterval(t);
   }, []);
 
   useEffect(() => {
-    if (selectedId) void loadMessages(selectedId);
+    if (selectedId) {
+      void loadMessages(selectedId, true);
+    } else {
+      setMessages([]);
+    }
   }, [selectedId]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
 
   async function handleReply(e: FormEvent) {
     e.preventDefault();
     const text = reply.trim();
     if (!text || !selectedId || sending) return;
-    setReply("");
+
     setSending(true);
+    setErrorMsg("");
+    const optimistic: ChatMsg = {
+      id: `local-${Date.now()}`,
+      conversation_id: selectedId,
+      sender: "agent",
+      text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    setReply("");
+
     try {
       const res = await fetch("/api/support-chat", {
         method: "POST",
@@ -85,156 +120,163 @@ export default function AdminLiveChatTab() {
         body: JSON.stringify({
           action: "agent_reply",
           session_id: selectedId,
-          message: text,
+          text,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.messages)) setMessages(data.messages);
-        void loadSessions();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "Reply failed");
+        setReply(text);
+        return;
       }
+      if (Array.isArray(data.messages)) {
+        setMessages(data.messages);
+      }
+      await fetchSessions(true);
+    } catch {
+      setErrorMsg("Network error while sending reply");
+      setReply(text);
     } finally {
       setSending(false);
     }
   }
 
-  async function setStatus(status: "bot" | "closed") {
+  async function setStatus(status: string) {
     if (!selectedId) return;
     await fetch("/api/support-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "set_status", session_id: selectedId, status }),
+      body: JSON.stringify({
+        action: "set_status",
+        session_id: selectedId,
+        status,
+      }),
     });
-    void loadSessions();
+    await fetchSessions(true);
   }
 
-  const active = sessions.find((s) => s.session_id === selectedId);
+  const active = sessions.find((s) => s.session_id === selectedId) || null;
 
   return (
-    <div className="grid min-h-[520px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-12">
-      <div className="border-b border-slate-200 lg:col-span-4 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 text-xs font-extrabold">
-          <span>Customer Chats ({sessions.length})</span>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-3">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-slate-900">
+            Customer Chats ({sessions.length})
+          </h3>
           <button
             type="button"
-            onClick={() => void loadSessions()}
-            className="rounded-md border border-slate-200 px-2 py-0.5 text-[10px]"
+            onClick={() => void fetchSessions(true)}
+            className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             Sync
           </button>
         </div>
-        <div className="max-h-[520px] divide-y divide-slate-100 overflow-y-auto">
+
+        <div className="space-y-2 max-h-[520px] overflow-y-auto">
           {sessions.map((s) => (
             <button
               key={s.session_id}
               type="button"
               onClick={() => setSelectedId(s.session_id)}
-              className={`flex w-full items-start justify-between gap-2 px-4 py-3 text-left text-xs ${
-                selectedId === s.session_id ? "bg-amber-50" : "hover:bg-slate-50"
+              className={`w-full rounded-lg border p-3 text-left transition ${
+                selectedId === s.session_id
+                  ? "border-amber-400 bg-amber-50"
+                  : "border-slate-200 hover:bg-slate-50"
               }`}
             >
-              <div className="min-w-0">
-                <p className="truncate font-bold text-slate-900">{s.customer_name || s.session_id}</p>
-                <p className="text-[11px] text-slate-500">{s.phone || "No phone"}</p>
-                <p className="mt-0.5 truncate text-[11px] text-slate-600">{s.last_message || ""}</p>
-              </div>
-              <div className="flex flex-col items-end gap-1">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    s.status === "waiting_agent"
-                      ? "bg-rose-100 text-rose-700"
-                      : s.status === "agent_active"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {s.status === "waiting_agent" ? "Needs Reply" : s.status}
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-sm font-bold text-slate-900">
+                  {s.customer_name || "Visitor"}
+                </p>
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                  {s.status === "waiting_agent" ? "Needs Reply" : s.status || "open"}
                 </span>
-                {s.unread_for_admin > 0 && (
-                  <span className="rounded-full bg-[#f97316] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                    {s.unread_for_admin}
-                  </span>
-                )}
               </div>
+              <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
+              <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
             </button>
           ))}
-          {sessions.length === 0 && (
-            <p className="p-5 text-center text-xs text-slate-400">এখনো কোনো চ্যাট নেই।</p>
-          )}
         </div>
       </div>
 
-      <div className="flex flex-col lg:col-span-8">
-        {active ? (
-          <>
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <div>
-                <p className="text-sm font-extrabold">{active.customer_name || active.session_id}</p>
-                <p className="text-[11px] text-slate-500">{active.phone || "No phone"}</p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void setStatus("bot")}
-                  className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold"
-                >
-                  Return to Bot
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void setStatus("closed")}
-                  className="rounded-lg bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-600"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
+      <div className="flex min-h-[540px] flex-col rounded-xl border border-slate-200 bg-white md:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+          <div>
+            <p className="text-sm font-extrabold text-slate-900">
+              {active?.customer_name || "Visitor"}
+            </p>
+            <p className="text-xs text-slate-500">
+              {active?.customer_phone || "No phone"} {selectedId ? `• ${selectedId}` : ""}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void setStatus("bot")}
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Return to Bot
+            </button>
+            <button
+              type="button"
+              onClick={() => void setStatus("closed")}
+              className="rounded-md bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-200"
+            >
+              Close
+            </button>
+          </div>
+        </div>
 
-            <div className="flex-1 space-y-2.5 overflow-y-auto p-4 text-xs">
-              {messages.map((m) => (
+        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+          {loadingMsgs && messages.length === 0 ? (
+            <p className="text-xs text-slate-400">Loading messages...</p>
+          ) : messages.length === 0 ? (
+            <p className="text-xs text-slate-400">No messages in this chat yet.</p>
+          ) : (
+            messages.map((m, idx) => {
+              const isAgent = m.sender === "agent";
+              return (
                 <div
-                  key={m.id}
-                  className={`flex flex-col ${m.sender === "agent" ? "items-end" : "items-start"}`}
+                  key={String(m.id ?? idx)}
+                  className={`flex flex-col ${isAgent ? "items-end" : "items-start"}`}
                 >
-                  <span className="mb-0.5 text-[10px] text-slate-400">{m.sender}</span>
+                  <span className="mb-0.5 text-[11px] text-slate-400">{m.sender}</span>
                   <div
-                    className={`max-w-[78%] whitespace-pre-line rounded-2xl px-3.5 py-2 ${
-                      m.sender === "agent"
-                        ? "bg-[#f97316] text-white"
-                        : m.sender === "customer"
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-800"
+                    className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
+                      isAgent
+                        ? "bg-orange-500 text-white"
+                        : "bg-slate-900 text-white"
                     }`}
                   >
-                    {m.message}
+                    {m.text}
                   </div>
                 </div>
-              ))}
-              <div ref={bottomRef} />
-            </div>
+              );
+            })
+          )}
+        </div>
 
-            <form onSubmit={handleReply} className="flex gap-2 border-t border-slate-200 p-3">
-              <input
-                type="text"
-                value={reply}
-                onChange={(e) => setReply(e.target.value)}
-                placeholder="Live বা delayed রিপ্লাই লিখুন..."
-                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={sending}
-                className="rounded-xl bg-[#f97316] px-4 py-2 text-xs font-extrabold text-white"
-              >
-                Reply
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-6 text-xs text-slate-400">
-            বাম পাশ থেকে একটি চ্যাট সেশন সিলেক্ট করুন।
-          </div>
-        )}
+        {errorMsg ? (
+          <p className="px-4 pb-1 text-xs font-semibold text-rose-600">{errorMsg}</p>
+        ) : null}
+
+        <form onSubmit={handleReply} className="flex gap-2 border-t border-slate-200 p-3">
+          <input
+            type="text"
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            placeholder="Live বা delayed রিপ্লাই লিখুন..."
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+          />
+          <button
+            type="submit"
+            disabled={sending || !selectedId}
+            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-60"
+          >
+            {sending ? "Sending..." : "Reply"}
+          </button>
+        </form>
       </div>
     </div>
   );
