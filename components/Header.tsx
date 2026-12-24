@@ -83,7 +83,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <span className="text-xl font-extrabold tracking-tight text-[#0b57d0] md:text-2xl">
             Marium Computer &amp; Technology
@@ -126,7 +126,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
       </div>
 
       <nav className="relative bg-[#1565d8] text-white shadow-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2 text-[13px] font-semibold md:text-[14px]">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-1 px-4 py-2 text-[13px] font-semibold md:text-[14px]">
           <button
             ref={btnRef}
             type="button"
@@ -135,7 +135,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
             className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0d47a1] px-3 py-1.5 font-bold text-white hover:bg-[#0b3c8a]"
           >
             <span>All Categories</span>
-            <span className="text-[10px]">{catOpen ? "▲" : "▼"}</span>
+            <span className="text-[10px]">{catOpen ? "â–²" : "â–¼"}</span>
           </button>
 
           {MAIN_NAV.map((item) =>

@@ -1,4 +1,4 @@
-﻿import SupportChatMount from "@/components/SupportChatMount";
+import SupportChatMount from "@/components/SupportChatMount";
 import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="bn" suppressHydrationWarning>
-      <body className="min-h-screen bg-[#f4f6f9] text-slate-900 antialiased transition-colors duration-200 dark:bg-[#050d1a] dark:text-slate-100">
+      <body className="min-h-screen bg-[#f4f6f9] text-slate-900 antialiased transition-colors duration-200 dark:bg-[#050d1a] dark:text-slate-100 overflow-x-clip">
         <ThemeProvider>
           <Header />
           {children}

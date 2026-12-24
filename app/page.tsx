@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 const DEMO_POPULAR_PRODUCTS: any[] = [];
 
@@ -99,7 +99,7 @@ export default function HomePage() {
   return (
     <>
       {/* 4 Feature Badges Strip */}
-      <section className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1600px] px-4 pt-5 sm:px-6 lg:px-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
@@ -160,7 +160,7 @@ export default function HomePage() {
       </section>
 
       {/* Main Content: Left Promo Card + Popular Products + Right Why Choose Us */}
-      <section className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-4">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left Vertical Promo Banner */}
           <div className="flex flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[#081f5c] via-[#0d3b96] to-[#081f5c] p-5 text-white shadow-sm dark:border dark:border-slate-800 dark:from-[#061124] dark:via-[#0b2545] dark:to-[#061124] lg:col-span-3">
@@ -336,7 +336,7 @@ export default function HomePage() {
 
       {/* Bottom Brand Strip */}
       <section className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0b172a]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-4">
           <div className="flex flex-wrap items-center gap-6 text-sm font-extrabold tracking-wider text-slate-700 dark:text-slate-300">
             {BRANDS.map((brand) => (
               <span
