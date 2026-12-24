@@ -60,7 +60,7 @@ export default function ProductImageGallery({
             setFillMode(ratio >= 0.7 && ratio <= 1.75 ? "cover" : "contain");
           }}
           className={`h-full w-full transition-all duration-300 group-hover:scale-[1.03] ${
-            fillMode === "cover" ? "object-cover" : "object-contain p-2"
+            fillMode === "cover" ? "object-cover" : "object-contain p-1"
           }`}
         />
 

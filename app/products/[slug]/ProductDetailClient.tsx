@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import PhoneContact from "@/components/PhoneContact";
+import ProductImageGallery from "@/components/ProductImageGallery";
 
 interface ProductItem {
   id: string;
@@ -17,6 +18,7 @@ interface ProductItem {
   stock?: number;
   description?: string;
   image_url?: string;
+  images?: string[];
   rating?: number;
   reviews_count?: number;
 }
@@ -154,6 +156,32 @@ function slugToTitle(slug: string): string {
   }
 }
 
+function normalizeImages(row: Record<string, unknown>, fallbackUrl?: string): string[] {
+  const result: string[] = [];
+  const candidates: unknown[] = [];
+
+  if (Array.isArray(row.images)) candidates.push(...row.images);
+  if (typeof row.images === "string") {
+    try {
+      const parsed = JSON.parse(row.images);
+      if (Array.isArray(parsed)) candidates.push(...parsed);
+    } catch {
+      candidates.push(...row.images.split(","));
+    }
+  }
+  if (Array.isArray(row.gallery)) candidates.push(...row.gallery);
+  if (row.image_url) candidates.push(row.image_url);
+  if (row.image) candidates.push(row.image);
+  if (fallbackUrl) candidates.push(fallbackUrl);
+
+  for (const item of candidates) {
+    if (typeof item === "string" && item.trim().length > 0 && !result.includes(item.trim())) {
+      result.push(item.trim());
+    }
+  }
+  return result;
+}
+
 export default function ProductDetailClient({ slug }: { slug: string }) {
   const router = useRouter();
   let cleanSlug = (slug || "").trim();
@@ -168,7 +196,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const [qty, setQty] = useState(1);
   const [addedMsg, setAddedMsg] = useState<string | null>(null);
 
-  // Reviews state
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [reviewerName, setReviewerName] = useState("");
   const [reviewerRating, setReviewerRating] = useState(5);
@@ -207,17 +234,19 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
           .limit(1);
 
         if (active && !error && Array.isArray(data) && data.length > 0) {
-          const row = data[0];
+          const row = data[0] as Record<string, unknown>;
+          const imgs = normalizeImages(row, fallbackMatch?.image_url);
           setProduct({
             id: String(row.id || cleanSlug),
             name:
-              row.name ||
-              row.title ||
+              String(row.name || row.title || "") ||
               fallbackMatch?.name ||
               slugToTitle(cleanSlug),
-            slug: row.slug || cleanSlug,
+            slug: String(row.slug || cleanSlug),
             category:
-              row.category || fallbackMatch?.category || "computer-components",
+              String(row.category || "") ||
+              fallbackMatch?.category ||
+              "computer-components",
             price:
               typeof row.price === "number"
                 ? row.price
@@ -228,16 +257,17 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                 : row.old_price
                   ? Number(row.old_price)
                   : fallbackMatch?.old_price,
-            condition: row.condition || fallbackMatch?.condition || "New",
+            condition: String(row.condition || "") || fallbackMatch?.condition || "New",
             stock:
               typeof row.stock === "number"
                 ? row.stock
                 : fallbackMatch?.stock ?? 10,
             description:
-              row.description ||
+              String(row.description || "") ||
               fallbackMatch?.description ||
               "Tested hardware product available at Marium Computer & Technology, Pouro Market, Joypurhat.",
-            image_url: row.image_url || fallbackMatch?.image_url,
+            image_url: imgs[0] || fallbackMatch?.image_url,
+            images: imgs,
             rating:
               typeof row.rating === "number"
                 ? row.rating
@@ -331,7 +361,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
           name: product.name,
           slug: product.slug,
           price: product.price,
-          image_url: product.image_url || "",
+          image_url: product.images?.[0] || product.image_url || "",
           qty,
         });
       }
@@ -352,14 +382,14 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
       );
       window.dispatchEvent(new Event("storage"));
 
-      setAddedMsg(`"${product.name}" (${qty} pcs) কার্টে যুক্ত হয়েছে!`);
+      setAddedMsg(`"${product.name}" (${qty} pcs) কার্টে যুক্ত হয়েছে!`);
       if (goToCheckout) {
         window.setTimeout(() => {
           router.push("/checkout");
         }, 80);
       }
     } catch {
-      setAddedMsg("কার্টে যুক্ত করা হয়েছে।");
+      setAddedMsg("কার্টে যুক্ত করা হয়েছে।");
     }
   }
 
@@ -386,7 +416,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
     setReviewerName("");
     setReviewerComment("");
     setReviewerRating(5);
-    setReviewSubmittedMsg("আপনার রিভিউ সফলভাবে যুক্ত হয়েছে।");
+    setReviewSubmittedMsg("আপনার রিভিউ সফলভাবে যুক্ত হয়েছে।");
 
     try {
       const storageKey = `mct_reviews_${cleanSlug.toLowerCase()}`;
@@ -444,26 +474,17 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
           product && (
             <>
               <div className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0b172a] sm:p-8 lg:grid-cols-12">
-                <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-[#050d1a] lg:col-span-5">
-                  {product.image_url ? (
-                    <img
-                      src={product.image_url}
-                      alt={product.name}
-                      className="max-h-72 w-full object-contain"
-                    />
-                  ) : (
-                    <div className="text-center">
-                      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-50 text-3xl text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-                        🖥
-                      </div>
-                      <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">
-                        {product.name}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Marium Computer &amp; Technology
-                      </p>
-                    </div>
-                  )}
+                <div className="lg:col-span-5">
+                  <ProductImageGallery
+                    images={
+                      product.images && product.images.length > 0
+                        ? product.images
+                        : product.image_url
+                          ? [product.image_url]
+                          : []
+                    }
+                    productName={product.name}
+                  />
                 </div>
 
                 <div className="flex flex-col justify-between lg:col-span-7">
@@ -555,7 +576,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                     )}
                   </div>
 
-                  {/* Direct Phone & WhatsApp Only (Map Removed) */}
                   <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#050d1a]">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -567,7 +587,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                 </div>
               </div>
 
-              {/* Bottom Reviews Section */}
               <section
                 id="reviews"
                 className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-[#0b172a] sm:p-8"
@@ -586,7 +605,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </div>
                 </div>
 
-                {/* Review Form */}
                 <form onSubmit={handleReviewSubmit} className="mt-6 space-y-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -651,7 +669,6 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   </div>
                 </form>
 
-                {/* Submitted Reviews List */}
                 {reviews.length > 0 && (
                   <div className="mt-8 space-y-3 border-t border-slate-200 pt-6 dark:border-slate-800">
                     {reviews.map((rev) => (
