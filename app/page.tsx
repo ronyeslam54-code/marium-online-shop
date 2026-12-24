@@ -293,25 +293,25 @@ export default function HomePage() {
               <ul className="mt-3 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    âœ“
+                    ✓
                   </span>
                   <span>Genuine Products</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    âœ“
+                    ✓
                   </span>
                   <span>Competitive Price</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    âœ“
+                    ✓
                   </span>
                   <span>Professional Service</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    âœ“
+                    ✓
                   </span>
                   <span>COD Anywhere in Bangladesh</span>
                 </li>
