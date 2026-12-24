@@ -19,6 +19,7 @@ export default function RootLayout({
   return (
     <html lang="bn" suppressHydrationWarning>
       <body className="min-h-screen bg-[#f4f6f9] text-slate-900 antialiased transition-colors duration-200 dark:bg-[#050d1a] dark:text-slate-100 overflow-x-clip">
+        <div className="mct-pc-bg" aria-hidden="true" />
         <ThemeProvider>
           <Header />
           {children}
