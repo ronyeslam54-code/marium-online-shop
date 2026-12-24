@@ -1,59 +1,155 @@
-﻿"use client";
+"use client";
 
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-interface Product {
-  id: string;
+type Product = {
+  id: string | number;
   name?: string;
   title?: string;
   slug?: string;
-  price?: number;
-  image_url?: string;
   category?: string;
+  category_slug?: string;
+  brand?: string;
+  price?: number;
+  description?: string;
+  image_url?: string;
+  images?: string[];
+  condition?: string;
+  stock_qty?: number;
+  [key: string]: any;
+};
+
+const KEYWORD_SYNONYMS: Record<string, string[]> = {
+  mobo: ["motherboard", "board", "h61", "h81", "h110", "h310", "b250", "b450", "a520"],
+  motherboard: ["mobo", "board", "mainboard", "h61", "h81", "h110", "h310", "b250", "b450", "a520", "g41"],
+  cpu: ["processor", "intel", "ryzen", "core", "i3", "i5", "i7", "pentium", "celeron"],
+  processor: ["cpu", "intel", "ryzen", "core", "i3", "i5", "i7", "pentium"],
+  ram: ["memory", "ddr3", "ddr4", "ddr5", "4gb", "8gb", "16gb"],
+  ssd: ["nvme", "m.2", "sata", "storage", "128gb", "256gb", "512gb"],
+  hdd: ["hard", "disk", "storage", "500gb", "1tb"],
+  gpu: ["graphics", "card", "vga", "gt", "gtx", "rtx", "gt710", "gt610"],
+  graphics: ["gpu", "card", "vga", "gt", "gtx", "rtx"],
+  casing: ["case", "chassis", "cabinet", "rgb", "pc case"],
+  case: ["casing", "chassis", "cabinet", "rgb"],
+  psu: ["power", "supply", "watt"],
+  monitor: ["display", "led", "lcd", "screen", "inch"],
+  laptop: ["notebook", "dell", "hp", "lenovo", "asus", "acer"],
+  pc: ["desktop", "build", "computer", "full pc", "setup"],
+  mouse: ["optical", "gaming mouse", "usb mouse"],
+  keyboard: ["wired keyboard", "gaming keyboard"],
+  "à¦®à¦¾à¦¦à¦¾à¦°à¦¬à§‹à¦°à§à¦¡": ["motherboard", "mobo", "board"],
+  "à¦ªà§à¦°à¦¸à§‡à¦¸à¦°": ["processor", "cpu", "intel", "ryzen"],
+  "à¦°â€à§à¦¯à¦¾à¦®": ["ram", "ddr3", "ddr4", "memory"],
+  "à¦°à§à¦¯à¦¾à¦®": ["ram", "ddr3", "ddr4", "memory"],
+  "à¦•à§‡à¦¸à¦¿à¦‚": ["casing", "case", "rgb"],
+  "à¦®à¦¨à¦¿à¦Ÿà¦°": ["monitor", "display", "led"],
+  "à¦²à§à¦¯à¦¾à¦ªà¦Ÿà¦ª": ["laptop", "notebook"],
+  "à¦®à¦¾à¦‰à¦¸": ["mouse"],
+  "à¦•à§€à¦¬à§‹à¦°à§à¦¡": ["keyboard"],
+};
+
+function expandToken(token: string): string[] {
+  const t = token.toLowerCase().trim();
+  const syn = KEYWORD_SYNONYMS[t] || [];
+  return [t, ...syn];
 }
 
-export default function CategoryClient({ slug }: { slug: string }) {
+function getSearchScore(product: Product, rawQuery: string): number {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 1;
+
+  const name = String(product.name || product.title || "").toLowerCase();
+  const category = String(product.category || product.category_slug || "").toLowerCase();
+  const brand = String(product.brand || "").toLowerCase();
+  const desc = String(product.description || "").toLowerCase();
+  const slug = String(product.slug || "").toLowerCase();
+  const combined = `${name} ${category} ${brand} ${desc} ${slug}`;
+
+  // Exact phrase match gets highest score
+  if (name.includes(q)) return 100;
+  if (category.includes(q) || brand.includes(q)) return 75;
+  if (combined.includes(q)) return 50;
+
+  const tokens = q.split(/\s+/).filter(Boolean);
+  let score = 0;
+  let matchedTokens = 0;
+
+  for (const token of tokens) {
+    const candidates = expandToken(token);
+    let tokenMatched = false;
+
+    for (const c of candidates) {
+      if (name.includes(c)) {
+        score += 20;
+        tokenMatched = true;
+        break;
+      }
+      if (category.includes(c) || brand.includes(c)) {
+        score += 12;
+        tokenMatched = true;
+        break;
+      }
+      if (combined.includes(c)) {
+        score += 6;
+        tokenMatched = true;
+        break;
+      }
+    }
+
+    if (tokenMatched) matchedTokens++;
+  }
+
+  // Require all tokens to match if multiple words are typed, otherwise allow partial
+  if (tokens.length > 1 && matchedTokens < tokens.length) {
+    return 0;
+  }
+
+  return matchedTokens > 0 ? score : 0;
+}
+
+export default function CategoryClient({ slug: propSlug }: { slug?: string }) {
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const slug = String(propSlug || params?.slug || "all");
+  const searchQuery = String(searchParams?.get("q") || "").trim();
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!slug) {
-      setLoading(false);
-      return;
-    }
-
     let active = true;
     async function loadCategoryProducts() {
       setLoading(true);
       try {
-        const normSlug = decodeURIComponent(String(slug || "")).trim().toLowerCase();
-        const isAll = ["all-products", "all", "products"].includes(normSlug);
-        let rows = [];
-        if (isAll) {
-          const res = await supabase.from("products").select("*");
-          rows = Array.isArray(res.data) ? res.data : [];
-        } else {
-          const res = await supabase.from("products").select("*").ilike("category", normSlug.replace(/-/g, " "));
-          rows = Array.isArray(res.data) ? res.data : [];
-          if (rows.length === 0) {
-            const allRes = await supabase.from("products").select("*");
-            const allRows = Array.isArray(allRes.data) ? allRes.data : [];
-            const singular = normSlug.replace(/s$/, "");
-            rows = allRows.filter((r) => {
-              const c = String(r.category || r.category_slug || "").toLowerCase().trim();
-              return c === normSlug || c === singular || c === normSlug.replace(/-/g, " ") || c.includes(singular);
-            });
-          }
-        }
-        const data = rows;
+        const normSlug = decodeURIComponent(slug).trim().toLowerCase();
+        const isAll = ["all-products", "all", "products"].includes(normSlug) || Boolean(searchQuery);
 
-        if (active && Array.isArray(data)) {
-          setProducts(data);
+        const res = await supabase.from("products").select("*");
+        const allRows = Array.isArray(res.data) ? (res.data as Product[]) : [];
+
+        let filtered = allRows;
+        if (!isAll) {
+          const singular = normSlug.replace(/s$/, "");
+          const spaced = normSlug.replace(/-/g, " ");
+          filtered = allRows.filter((r) => {
+            const c = String(r.category || r.category_slug || "").toLowerCase().trim();
+            const n = String(r.name || r.title || "").toLowerCase().trim();
+            return (
+              c === normSlug ||
+              c === singular ||
+              c === spaced ||
+              c.includes(singular) ||
+              (singular === "casing" && (c.includes("case") || n.includes("casing") || n.includes("case")))
+            );
+          });
         }
+
+        if (active) setProducts(filtered);
       } catch {
-        // কুয়েরি এরর হলে খালি লিস্ট থাকবে
+        if (active) setProducts([]);
       } finally {
         if (active) setLoading(false);
       }
@@ -63,100 +159,103 @@ export default function CategoryClient({ slug }: { slug: string }) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, searchQuery]);
 
-  const formattedTitle = slug
-    ? slug
+  const visibleProducts = useMemo(() => {
+    if (!searchQuery) return products;
+    return products
+      .map((p) => ({ p, score: getSearchScore(p, searchQuery) }))
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((item) => item.p);
+  }, [products, searchQuery]);
+
+  const formattedTitle = searchQuery
+    ? `Search results for "${searchQuery}"`
+    : slug
         .split("-")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
-    : "Category";
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <main className="mx-auto min-h-[60vh] max-w-[1600px] px-4 py-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-sky-600">
-            Category
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {searchQuery ? "Search" : "Category"}
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             {formattedTitle}
           </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            {loading ? "Loading..." : `${visibleProducts.length} product(s) found`}
+          </p>
         </div>
+
         <Link
-          href="/products"
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          href="/category/all"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           All Products
         </Link>
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div
-              key={n}
-              className="h-64 animate-pulse rounded-xl border border-slate-200 bg-slate-100"
-            />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-72 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
           ))}
         </div>
-      ) : products.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-base font-medium text-slate-700">
-            No products found in {formattedTitle} yet.
+      ) : visibleProducts.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-lg font-bold text-slate-800 dark:text-slate-100">
+            No products found
           </p>
-          <p className="mt-1 text-sm text-slate-500">
-            Add items in your Supabase products table with category{" "}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
-              {slug}
-            </code>{" "}
-            or contact Marium Computer &amp; Technology at +8801873885519.
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Try searching with another keyword like Motherboard, Processor, RAM, SSD, Casing, Mouse, or Keyboard.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((item) => {
-            const itemName = item.name || item.title || "Hardware Item";
-            const href = item.slug ? `/products/${item.slug}` : "/products";
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {visibleProducts.map((p) => {
+            const title = p.name || p.title || "Untitled Product";
+            const img = p.image_url || (Array.isArray(p.images) ? p.images[0] : "") || "";
+            const href = p.slug ? `/products/${p.slug}` : `/products/${p.id}`;
             return (
               <Link
-                key={item.id}
+                key={String(p.id)}
                 href={href}
-                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
               >
-                <div>
-                  <div className="mb-4 flex h-40 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
-                    {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={itemName}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs font-medium text-slate-400">
-                        No Image
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-sky-600">
-                    {itemName}
-                  </h2>
+                <div className="flex h-48 items-center justify-center bg-slate-100 p-3 dark:bg-slate-800">
+                  {img ? (
+                    <img
+                      src={img}
+                      alt={title}
+                      className="max-h-full max-w-full object-contain transition group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="text-sm text-slate-400">No Image</span>
+                  )}
                 </div>
-                <div className="mt-4 flex items-center justify-between pt-2">
-                  <span className="text-base font-bold text-sky-600">
-                    {typeof item.price === "number"
-                      ? `৳${item.price.toLocaleString()}`
-                      : "Call for Price"}
-                  </span>
-                  <span className="text-xs font-medium text-slate-500">
-                    Details →
-                  </span>
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <h2 className="line-clamp-2 text-sm font-bold text-slate-900 dark:text-white">
+                    {title}
+                  </h2>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-base font-extrabold text-[#0b57d0] dark:text-blue-400">
+                      {typeof p.price === "number" ? `à§³${p.price.toLocaleString("en-US")}` : "Price on call"}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500 group-hover:text-[#0b57d0]">
+                      Details â†’
+                    </span>
+                  </div>
                 </div>
               </Link>
             );
           })}
         </div>
       )}
-    </section>
+    </main>
   );
 }
