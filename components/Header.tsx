@@ -7,17 +7,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import PhoneContact from "@/components/PhoneContact";
 import LocationMapModal from "@/components/LocationMapModal";
 
-const NAV_LINKS = [
-  { label: "Home", href: "/" },
-  { label: "Processor", href: "/category/processors" },
-  { label: "Motherboard", href: "/category/motherboards" },
-  { label: "RAM", href: "/category/ram-ssd" },
-  { label: "SSD", href: "/category/storage-ssd-hdd" },
-  { label: "Monitor", href: "/category/monitor" },
-  { label: "Graphics Card", href: "/category/graphics-cards" },
-  { label: "Full PC Build", href: "/category/full-pc-build" },
-  { label: "Accessories", href: "/category/keyboard-mouse" },
-];
+const NAV_LINKS: { label: string; href: string }[] = [];
 
 export default function Header() {
   const [query, setQuery] = useState("");
@@ -141,4 +131,5 @@ export default function Header() {
     </header>
   );
 }
+
 
