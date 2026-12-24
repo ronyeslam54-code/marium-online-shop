@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -149,21 +149,43 @@ export default function AdminPage() {
     setLoading(true);
     setStatusMsg(null);
     try {
-      const [ordersRes, productsRes, soldRes] = await Promise.all([
+      const [apiOrdersRes, directOrdersRes, productsRes, soldRes] = await Promise.all([
+        fetch("/api/admin/orders", { cache: "no-store" })
+          .then(async (r) => (r.ok ? await r.json() : null))
+          .catch(() => null),
         supabase.from("orders").select("*").order("created_at", { ascending: false }),
         supabase.from("products").select("*").order("created_at", { ascending: false }),
         supabase.from("sold_items").select("*").order("sold_at", { ascending: false }),
       ]);
 
-      if (!ordersRes.error && Array.isArray(ordersRes.data) && ordersRes.data.length > 0) {
-        setOrders(ordersRes.data as OrderRow[]);
-      } else {
+      const apiOrders: OrderRow[] = Array.isArray(apiOrdersRes?.orders)
+        ? (apiOrdersRes.orders as OrderRow[])
+        : [];
+      const dbOrders: OrderRow[] =
+        !directOrdersRes.error && Array.isArray(directOrdersRes.data)
+          ? (directOrdersRes.data as OrderRow[])
+          : [];
+
+      let localOrders: OrderRow[] = [];
+      try {
         const localRaw = window.localStorage.getItem("mct_orders");
         if (localRaw) {
           const parsed = JSON.parse(localRaw);
-          if (Array.isArray(parsed)) setOrders(parsed as OrderRow[]);
+          if (Array.isArray(parsed)) localOrders = parsed as OrderRow[];
         }
+      } catch {}
+
+      const mergedMap = new Map<string, OrderRow>();
+      for (const row of [...apiOrders, ...dbOrders, ...localOrders]) {
+        const key = String(row.order_code || row.id || Math.random());
+        if (!mergedMap.has(key)) mergedMap.set(key, row);
       }
+      const mergedOrders = Array.from(mergedMap.values()).sort((a, b) => {
+        const ta = new Date(String(a.created_at || 0)).getTime();
+        const tb = new Date(String(b.created_at || 0)).getTime();
+        return tb - ta;
+      });
+      setOrders(mergedOrders);
 
       if (!productsRes.error && Array.isArray(productsRes.data)) {
         setProducts(productsRes.data as ProductRow[]);
