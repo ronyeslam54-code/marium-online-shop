@@ -50,6 +50,51 @@ function formatTime(iso?: string) {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function extractImageSrc(text: string): { src: string | null; cleanText: string } {
+  const dataMatch = text.match(/(data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/);
+  if (dataMatch) {
+    return {
+      src: dataMatch[1],
+      cleanText: text.replace(dataMatch[1], "").trim(),
+    };
+  }
+  const urlMatch = text.match(/(https?:\/\/[^\s]+\.(?:png|jpe?g|webp|gif))/i);
+  if (urlMatch) {
+    return {
+      src: urlMatch[1],
+      cleanText: text.replace(urlMatch[1], "").trim(),
+    };
+  }
+  return { src: null, cleanText: text };
+}
+
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(reader.result || ""));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => reject(new Error("Invalid image"));
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
 function QuickIcon({ kind }: { kind: "cart" | "truck" | "shield" | "gear" }) {
   if (kind === "cart") {
     return (
@@ -95,9 +140,11 @@ export default function SupportChatWidget() {
   const [phone, setPhone] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
   const [input, setInput] = useState("");
+  const [imageData, setImageData] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<WidgetMsg[]>(INITIAL_MESSAGES);
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -156,16 +203,26 @@ export default function SupportChatWidget() {
     }
   }
 
-  function handleAttachmentChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handleAttachmentChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+    if (file.type.startsWith("image/")) {
+      const compressed = await compressImageFile(file);
+      setImageData(compressed);
+      setAttachmentName(file.name);
+    } else {
+      setImageData("");
       setAttachmentName(file.name);
     }
   }
 
   async function sendCustomerText(rawText: string) {
     const cleanText = rawText.trim();
-    const combined = attachmentName
+    const combined = imageData
+      ? cleanText
+        ? `${cleanText}\n${imageData}`
+        : imageData
+      : attachmentName
       ? cleanText
         ? `${cleanText} [Attachment: ${attachmentName}]`
         : `[Attachment: ${attachmentName}]`
@@ -186,6 +243,7 @@ export default function SupportChatWidget() {
 
     setMessages((prev) => [...prev, optimistic]);
     setInput("");
+    setImageData("");
     setAttachmentName("");
     if (fileInputRef.current) fileInputRef.current.value = "";
 
@@ -322,13 +380,22 @@ export default function SupportChatWidget() {
               const isCustomer = m.sender === "customer";
               const isFirstAgent = m.id === "agent-connected";
               const isWelcome = m.id === "welcome-msg";
-              const timeLabel = formatTime(m.created_at) || (isFirstAgent || isWelcome ? "3:16 PM" : "");
+              const timeLabel = formatTime(m.created_at) || "";
+              const { src, cleanText } = extractImageSrc(m.text || "");
 
               if (isCustomer) {
                 return (
                   <div key={String(m.id ?? idx)} className="flex flex-col items-end">
-                    <div className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-br-sm border border-orange-200 bg-white px-4 py-2.5 text-[13px] leading-relaxed text-slate-900 shadow-sm">
-                      {m.text}
+                    <div className="max-w-[80%] space-y-2 rounded-2xl rounded-br-sm border border-orange-200 bg-white px-4 py-2.5 text-[13px] leading-relaxed text-slate-900 shadow-sm">
+                      {src ? (
+                        <img
+                          src={src}
+                          alt="Sent"
+                          onClick={() => setPreviewImg(src)}
+                          className="max-h-52 cursor-pointer rounded-lg object-contain"
+                        />
+                      ) : null}
+                      {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
                     </div>
                     {timeLabel ? (
                       <span className="mt-1 text-[11px] text-slate-400">{timeLabel}</span>
@@ -347,13 +414,21 @@ export default function SupportChatWidget() {
                     />
                     <div className="min-w-0">
                       <div
-                        className={`whitespace-pre-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-sm ${
+                        className={`space-y-2 rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-sm ${
                           isFirstAgent
                             ? "bg-[#ffe9d6] text-slate-900"
                             : "bg-[#eceef1] text-slate-900"
                         }`}
                       >
-                        {m.text}
+                        {src ? (
+                          <img
+                            src={src}
+                            alt="Agent Attachment"
+                            onClick={() => setPreviewImg(src)}
+                            className="max-h-52 cursor-pointer rounded-lg object-contain bg-white"
+                          />
+                        ) : null}
+                        {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
                       </div>
                       {timeLabel ? (
                         <p className="mt-1 px-1 text-[11px] text-slate-400">{timeLabel}</p>
@@ -385,10 +460,16 @@ export default function SupportChatWidget() {
 
           {attachmentName ? (
             <div className="flex items-center justify-between border-t border-orange-100 bg-orange-50 px-3.5 py-1.5 text-[11px] text-orange-800">
-              <span className="truncate">📎 {attachmentName}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                {imageData ? (
+                  <img src={imageData} alt="Preview" className="h-8 w-8 rounded object-cover border border-orange-200" />
+                ) : null}
+                <span className="truncate">{attachmentName}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => {
+                  setImageData("");
                   setAttachmentName("");
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
@@ -406,6 +487,7 @@ export default function SupportChatWidget() {
             <input
               ref={fileInputRef}
               type="file"
+              accept="image/*"
               onChange={handleAttachmentChange}
               className="hidden"
             />
@@ -441,6 +523,19 @@ export default function SupportChatWidget() {
             </button>
           </form>
         </>
+      ) : null}
+
+      {previewImg ? (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <img
+            src={previewImg}
+            alt="Full Preview"
+            className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain"
+          />
+        </div>
       ) : null}
     </div>
   );

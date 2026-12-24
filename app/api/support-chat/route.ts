@@ -12,6 +12,14 @@ function getSupabase() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+function summarizeLastMessage(text: string) {
+  if (text.includes("data:image/")) {
+    const clean = text.replace(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/g, "").trim();
+    return clean ? `📷 ${clean}` : "📷 Photo";
+  }
+  return text.slice(0, 120);
+}
+
 export async function GET(req: NextRequest) {
   const sb = getSupabase();
   if (!sb) {
@@ -103,7 +111,7 @@ export async function POST(req: NextRequest) {
       id: sessionId,
       customer_name: customerName || "Visitor",
       customer_phone: customerPhone || null,
-      last_message: text,
+      last_message: summarizeLastMessage(text),
       status: isAgent ? "active" : "waiting_agent",
       updated_at: now,
     },

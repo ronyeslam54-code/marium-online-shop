@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { FormEvent, useEffect, useRef, useState } from "react";
+import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 
 type ChatSession = {
   session_id: string;
@@ -41,11 +41,40 @@ function extractImageSrc(text: string): { src: string | null; cleanText: string 
   return { src: null, cleanText: text };
 }
 
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(String(reader.result || ""));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => reject(new Error("Invalid image"));
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [reply, setReply] = useState("");
+  const [imageData, setImageData] = useState<string>("");
+  const [imageName, setImageName] = useState<string>("");
   const [sending, setSending] = useState(false);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -54,6 +83,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const selectedRef = useRef("");
   selectedRef.current = selectedId;
   const fetchingRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const unreadCount = sessions.filter((s) => s.status === "waiting_agent").length;
 
@@ -147,9 +177,32 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
     }
   }, [selectedId]);
 
+  async function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrorMsg("Only image files (JPG, PNG, WebP) can be previewed.");
+      return;
+    }
+    try {
+      const compressed = await compressImageFile(file);
+      setImageData(compressed);
+      setImageName(file.name);
+      setErrorMsg("");
+    } catch {
+      setErrorMsg("Could not read image file.");
+    }
+  }
+
   async function handleReply(e: FormEvent) {
     e.preventDefault();
-    const text = reply.trim();
+    const rawText = reply.trim();
+    const text = imageData
+      ? rawText
+        ? `${rawText}\n${imageData}`
+        : imageData
+      : rawText;
+
     if (!text || !selectedId || sending) return;
 
     setSending(true);
@@ -163,6 +216,9 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
     };
     setMessages((prev) => [...prev, optimistic]);
     setReply("");
+    setImageData("");
+    setImageName("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
 
     try {
       const res = await fetch("/api/support-chat", {
@@ -177,7 +233,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(data.error || "Reply failed");
-        setReply(text);
+        setReply(rawText);
         return;
       }
       if (Array.isArray(data.messages)) {
@@ -186,7 +242,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
       await fetchSessions(true);
     } catch {
       setErrorMsg("Network error while sending reply");
-      setReply(text);
+      setReply(rawText);
     } finally {
       setSending(false);
     }
@@ -288,7 +344,43 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             <p className="px-4 pb-1 text-xs font-semibold text-rose-600">{errorMsg}</p>
           ) : null}
 
-          <form onSubmit={handleReply} className="flex gap-2 border-t border-slate-200 p-3">
+          {imageData ? (
+            <div className="flex items-center justify-between border-t border-orange-100 bg-orange-50 px-3.5 py-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <img src={imageData} alt="Selected" className="h-10 w-10 rounded-md object-cover border border-orange-200" />
+                <span className="truncate text-xs text-orange-800">{imageName}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setImageData("");
+                  setImageName("");
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="text-xs font-bold text-orange-700 hover:text-orange-950"
+              >
+                ✕
+              </button>
+            </div>
+          ) : null}
+
+          <form onSubmit={handleReply} className="flex items-center gap-2 border-t border-slate-200 p-3">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!selectedId}
+              aria-label="Attach Image"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              📎
+            </button>
             <input
               type="text"
               value={reply}
