@@ -23,6 +23,24 @@ type Props = {
   onUnreadChange?: (count: number) => void;
 };
 
+function extractImageSrc(text: string): { src: string | null; cleanText: string } {
+  const dataMatch = text.match(/(data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/);
+  if (dataMatch) {
+    return {
+      src: dataMatch[1],
+      cleanText: text.replace(dataMatch[1], "").trim(),
+    };
+  }
+  const urlMatch = text.match(/(https?:\/\/[^\s]+\.(?:png|jpe?g|webp|gif))/i);
+  if (urlMatch) {
+    return {
+      src: urlMatch[1],
+      cleanText: text.replace(urlMatch[1], "").trim(),
+    };
+  }
+  return { src: null, cleanText: text };
+}
+
 export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
@@ -31,6 +49,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [sending, setSending] = useState(false);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
 
   const selectedRef = useRef("");
   selectedRef.current = selectedId;
@@ -44,6 +63,23 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
       window.dispatchEvent(
         new CustomEvent("mct-chat-unread", { detail: { count: unreadCount } })
       );
+      const links = document.querySelectorAll("a, button");
+      links.forEach((el) => {
+        const label = (el.textContent || "").trim();
+        if (label === "Live Chat" || /^Live Chat\s*\d*$/i.test(label)) {
+          let badge = el.querySelector("[data-mct-unread-badge]") as HTMLElement | null;
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.setAttribute("data-mct-unread-badge", "1");
+            badge.className =
+              "ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-orange-100 px-1.5 py-0.5 text-[11px] font-bold text-orange-700";
+            el.classList.add("flex", "items-center");
+            el.appendChild(badge);
+          }
+          badge.textContent = String(unreadCount);
+          badge.style.display = unreadCount > 0 ? "inline-flex" : "none";
+        }
+      });
     }
   }, [unreadCount, onUnreadChange]);
 
@@ -218,6 +254,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             ) : (
               messages.map((m, idx) => {
                 const isAgent = m.sender === "agent";
+                const { src, cleanText } = extractImageSrc(m.text || "");
                 return (
                   <div
                     key={String(m.id ?? idx)}
@@ -225,13 +262,21 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
                   >
                     <span className="mb-0.5 text-[11px] text-slate-400">{m.sender}</span>
                     <div
-                      className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
+                      className={`max-w-[75%] space-y-2 rounded-2xl px-3.5 py-2 text-sm ${
                         isAgent
                           ? "bg-orange-500 text-white"
                           : "bg-slate-900 text-white"
                       }`}
                     >
-                      {m.text}
+                      {src ? (
+                        <img
+                          src={src}
+                          alt="Attachment"
+                          onClick={() => setPreviewImg(src)}
+                          className="max-h-60 cursor-pointer rounded-lg object-contain bg-white/10"
+                        />
+                      ) : null}
+                      {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
                     </div>
                   </div>
                 );
@@ -261,6 +306,19 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
           </form>
         </div>
       </div>
+
+      {previewImg ? (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <img
+            src={previewImg}
+            alt="Preview"
+            className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain"
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
