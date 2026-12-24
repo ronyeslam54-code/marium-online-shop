@@ -136,7 +136,9 @@ export default function Header() {
             </Link>
           ))}
         </div>
-      </nav>
+                  <a href="/about" className="whitespace-nowrap px-3 py-2 text-sm font-semibold text-white hover:text-blue-100">About Us</a>
+          </nav>
     </header>
   );
 }
+
