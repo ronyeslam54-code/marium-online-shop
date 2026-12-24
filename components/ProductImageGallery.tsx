@@ -1,125 +1,116 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 
 interface ProductImageGalleryProps {
-  images?: (string | null | undefined)[] | string | null;
-  fallback?: string | null;
-  name?: string;
+  images: string[];
+  productName: string;
 }
 
 export default function ProductImageGallery({
   images,
-  fallback,
-  name = "Product",
+  productName,
 }: ProductImageGalleryProps) {
-  const list = useMemo(() => {
-    const arr: string[] = [];
-    if (Array.isArray(images)) {
-      for (const u of images) {
-        if (typeof u === "string" && u.trim()) arr.push(u.trim());
-      }
-    } else if (typeof images === "string" && images.trim()) {
-      arr.push(images.trim());
-    }
-    if (typeof fallback === "string" && fallback.trim()) {
-      arr.push(fallback.trim());
-    }
-    return Array.from(new Set(arr));
-  }, [images, fallback]);
+  const validImages = Array.from(
+    new Set(
+      (images || []).filter(
+        (img): img is string => typeof img === "string" && img.trim().length > 0
+      )
+    )
+  );
 
-  const [idx, setIdx] = useState(0);
-  const [zoom, setZoom] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [fillMode, setFillMode] = useState<"contain" | "cover">("cover");
 
-  useEffect(() => {
-    setIdx(0);
-  }, [list.length]);
-
-  if (list.length === 0) {
+  if (validImages.length === 0) {
     return (
-      <div className="flex h-[380px] w-full items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-400">
-        No Image
+      <div className="flex min-h-[280px] w-full flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center dark:border-slate-800 dark:bg-[#050d1a]">
+        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-50 text-3xl text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
+          🖥
+        </div>
+        <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">
+          {productName}
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          Marium Computer &amp; Technology
+        </p>
       </div>
     );
   }
 
-  const current = list[Math.min(idx, list.length - 1)];
+  const safeIndex = currentIndex >= validImages.length ? 0 : currentIndex;
+
+  const handlePrev = () => {
+    setCurrentIndex((prev) => (prev === 0 ? validImages.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev === validImages.length - 1 ? 0 : prev + 1));
+  };
 
   return (
-    <div className="w-full space-y-3">
-      <div className="relative flex h-[380px] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:h-[460px]">
+    <div className="flex w-full flex-col gap-3">
+      <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#050d1a] sm:aspect-[4/3]">
         <img
-          src={current}
-          alt={name}
-          onClick={() => setZoom(true)}
-          className="h-full w-full cursor-zoom-in object-contain transition-transform duration-300"
+          src={validImages[safeIndex]}
+          alt={`${productName} - Image ${safeIndex + 1}`}
+          onLoad={(e) => {
+            const img = e.currentTarget;
+            const ratio = img.naturalWidth / (img.naturalHeight || 1);
+            setFillMode(ratio >= 0.7 && ratio <= 1.75 ? "cover" : "contain");
+          }}
+          className={`h-full w-full transition-all duration-300 group-hover:scale-[1.03] ${
+            fillMode === "cover" ? "object-cover" : "object-contain p-2"
+          }`}
         />
 
-        {list.length > 1 && (
+        {validImages.length > 1 && (
           <>
             <button
               type="button"
-              onClick={() => setIdx((p) => (p - 1 + list.length) % list.length)}
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 px-3 py-2 text-xl font-bold text-white hover:bg-black/75"
+              onClick={handlePrev}
               aria-label="Previous image"
+              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-xl font-bold text-slate-900 shadow-md transition hover:bg-white"
             >
-              ‹
+              &#8249;
             </button>
+
             <button
               type="button"
-              onClick={() => setIdx((p) => (p + 1) % list.length)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 px-3 py-2 text-xl font-bold text-white hover:bg-black/75"
+              onClick={handleNext}
               aria-label="Next image"
+              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-xl font-bold text-slate-900 shadow-md transition hover:bg-white"
             >
-              ›
+              &#8250;
             </button>
-            <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white">
-              {idx + 1} / {list.length}
-            </span>
+
+            <div className="absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white">
+              {safeIndex + 1} / {validImages.length}
+            </div>
           </>
         )}
       </div>
 
-      {list.length > 1 && (
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-          {list.map((url, i) => (
+      {validImages.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {validImages.map((imgUrl, idx) => (
             <button
-              key={`${url}-${i}`}
+              key={`${imgUrl}-${idx}`}
               type="button"
-              onClick={() => setIdx(i)}
-              className={`relative h-20 overflow-hidden rounded-xl border-2 bg-white p-1 transition ${
-                i === idx
+              onClick={() => setCurrentIndex(idx)}
+              className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition sm:h-20 sm:w-20 ${
+                safeIndex === idx
                   ? "border-[#f97316] ring-2 ring-orange-200"
-                  : "border-slate-200 hover:border-slate-300"
+                  : "border-slate-200 opacity-75 hover:border-slate-400 hover:opacity-100"
               }`}
             >
               <img
-                src={url}
-                alt={`${name} ${i + 1}`}
-                className="h-full w-full object-contain"
+                src={imgUrl}
+                alt={`${productName} thumbnail ${idx + 1}`}
+                className="h-full w-full object-cover"
               />
             </button>
           ))}
-        </div>
-      )}
-
-      {zoom && (
-        <div
-          onClick={() => setZoom(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4"
-        >
-          <img
-            src={current}
-            alt={name}
-            className="max-h-[90vh] max-w-[92vw] rounded-xl bg-white object-contain p-2"
-          />
-          <button
-            type="button"
-            onClick={() => setZoom(false)}
-            className="absolute right-5 top-5 rounded-full bg-white/20 px-3 py-1 text-lg font-bold text-white hover:bg-white/30"
-          >
-            ✕
-          </button>
         </div>
       )}
     </div>
