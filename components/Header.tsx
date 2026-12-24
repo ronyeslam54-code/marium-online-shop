@@ -8,22 +8,12 @@ type HeaderProps = {
   cartCount?: number;
 };
 
-const MAIN_NAV = [
-  { label: "Home", href: "/" },
-  { label: "All Products", href: "/category/all" },
-  { label: "Desktop & PC", href: "/category/desktop-pc-laptops" },
-  { label: "Accessories", href: "/category/computer-components" },
-  { label: "Order Tracking", href: "/track-order" },
-  { label: "Checkout", href: "/checkout" },
-  { label: "WhatsApp Support", href: "https://wa.me/8801796988829", external: true },
-  { label: "About Us", href: "/about" },
-];
-
 const CATEGORY_ITEMS = [
   { label: "Processor", href: "/category/processor" },
   { label: "Motherboard", href: "/category/motherboard" },
   { label: "RAM", href: "/category/ram" },
   { label: "SSD", href: "/category/ssd" },
+  { label: "Casing", href: "/category/casing" },
   { label: "Monitor", href: "/category/monitor" },
   { label: "Graphics Card", href: "/category/graphics-card" },
   { label: "Full PC Build", href: "/category/full-pc-build" },
@@ -31,13 +21,35 @@ const CATEGORY_ITEMS = [
   { label: "Accessories", href: "/category/accessories" },
 ];
 
+const END_NAV = [
+  { label: "Order Tracking", href: "/track-order" },
+  { label: "Checkout", href: "/checkout" },
+  { label: "WhatsApp Support", href: "https://wa.me/8801873885519", external: true },
+  { label: "About Us", href: "/about" },
+];
+
 export default function Header({ cartCount = 0 }: HeaderProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [catOpen, setCatOpen] = useState(false);
+  const [isDark, setIsDark] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 120, left: 16 });
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("marium_theme");
+    const dark = saved === "dark" || (!saved && document.documentElement.classList.contains("dark"));
+    setIsDark(dark);
+    document.documentElement.classList.toggle("dark", dark);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("marium_theme", next ? "dark" : "light");
+  };
 
   const updatePos = () => {
     if (!btnRef.current) return;
@@ -85,7 +97,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex shrink-0 items-center gap-2">
-          <span className="text-xl font-extrabold tracking-tight text-[#0b57d0] md:text-2xl">
+          <span className="text-xl font-extrabold tracking-tight text-[#0b57d0] dark:text-blue-400 md:text-2xl">
             Marium Computer &amp; Technology
           </span>
         </Link>
@@ -95,7 +107,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search processor, motherboard, RAM, SSD..."
+            placeholder="Search processor, motherboard, RAM, SSD, casing..."
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1565d8] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
           <button
@@ -107,16 +119,24 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
         </form>
 
         <div className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
-          <a href="https://maps.google.com/?q=Pouro+Market+Joypurhat" target="_blank" rel="noreferrer" className="hidden text-slate-700 hover:text-[#0b57d0] md:inline">
+          <a href="https://maps.google.com/?q=Pouro+Market+Joypurhat" target="_blank" rel="noreferrer" className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 md:inline">
             Joypurhat
           </a>
-          <a href="tel:+8801796988829" className="hidden text-slate-700 hover:text-[#0b57d0] lg:inline">
-            +8801796988829
+          <a href="tel:+8801873885519" className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 lg:inline">
+            01873885519
           </a>
-          <a href="https://wa.me/8801796988829" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-600 px-2.5 py-1 text-emerald-700 hover:bg-emerald-50">
-            WhatsApp
+          <a href="https://wa.me/8801873885519" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-600 px-2.5 py-1 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
+            WhatsApp / IMO
           </a>
-          <Link href="/login" className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-pressed={isDark}
+            className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {isDark ? "Light Mode" : "Dark Mode"}
+          </button>
+          <Link href="/login" className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
             Login
           </Link>
           <Link href="/cart" className="rounded-lg bg-[#0b57d0] px-3 py-1 text-white hover:bg-blue-700">
@@ -125,20 +145,40 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
         </div>
       </div>
 
-      <nav className="relative bg-[#1565d8] text-white shadow-sm">
+      <nav className="relative bg-[#1565d8] text-white shadow-sm dark:bg-[#0b3c8a]">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-1 px-4 py-2 text-[13px] font-semibold md:text-[14px]">
           <button
             ref={btnRef}
             type="button"
             onClick={toggleCat}
             aria-expanded={catOpen}
-            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0d47a1] px-3 py-1.5 font-bold text-white hover:bg-[#0b3c8a]"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0d47a1] px-3 py-1.5 font-bold text-white hover:bg-[#083375]"
           >
             <span>All Categories</span>
-            <span className="text-[10px]">{catOpen ? "â–²" : "â–¼"}</span>
+            <span className="text-[11px]">{catOpen ? "^" : "v"}</span>
           </button>
 
-          {MAIN_NAV.map((item) =>
+          <Link href="/" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
+            Home
+          </Link>
+          <Link href="/category/all" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
+            All Products
+          </Link>
+          <Link href="/category/desktop-pc-laptops" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
+            Desktop &amp; PC
+          </Link>
+
+          {CATEGORY_ITEMS.map((c) => (
+            <Link
+              key={"bar-" + c.href}
+              href={c.href}
+              className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/90 hover:bg-white/15"
+            >
+              {c.label}
+            </Link>
+          ))}
+
+          {END_NAV.map((item) =>
             item.external ? (
               <a
                 key={item.label}
@@ -159,16 +199,6 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
               </Link>
             )
           )}
-
-          {CATEGORY_ITEMS.map((c) => (
-            <Link
-              key={"bar-" + c.href}
-              href={c.href}
-              className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/90 hover:bg-white/15"
-            >
-              {c.label}
-            </Link>
-          ))}
         </div>
       </nav>
 
