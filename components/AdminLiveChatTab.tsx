@@ -19,7 +19,11 @@ type ChatMsg = {
   created_at?: string;
 };
 
-export default function AdminLiveChatTab() {
+type Props = {
+  onUnreadChange?: (count: number) => void;
+};
+
+export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
@@ -31,6 +35,17 @@ export default function AdminLiveChatTab() {
   const selectedRef = useRef("");
   selectedRef.current = selectedId;
   const fetchingRef = useRef(false);
+
+  const unreadCount = sessions.filter((s) => s.status === "waiting_agent").length;
+
+  useEffect(() => {
+    onUnreadChange?.(unreadCount);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("mct-chat-unread", { detail: { count: unreadCount } })
+      );
+    }
+  }, [unreadCount, onUnreadChange]);
 
   async function fetchSessions(keepSelection = true) {
     if (fetchingRef.current) return;
@@ -141,142 +156,110 @@ export default function AdminLiveChatTab() {
     }
   }
 
-  async function setStatus(status: string) {
-    if (!selectedId) return;
-    await fetch("/api/support-chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "set_status",
-        session_id: selectedId,
-        status,
-      }),
-    });
-    await fetchSessions(true);
-  }
-
-  const active = sessions.find((s) => s.session_id === selectedId) || null;
-
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      <div className="rounded-xl border border-slate-200 bg-white p-3">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">
-            Customer Chats ({sessions.length})
-          </h3>
-          <button
-            type="button"
-            onClick={() => void fetchSessions(true)}
-            className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Sync
-          </button>
-        </div>
-
-        <div className="space-y-2 max-h-[520px] overflow-y-auto">
-          {sessions.map((s) => (
-            <button
-              key={s.session_id}
-              type="button"
-              onClick={() => setSelectedId(s.session_id)}
-              className={`w-full rounded-lg border p-3 text-left transition ${
-                selectedId === s.session_id
-                  ? "border-amber-400 bg-amber-50"
-                  : "border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-sm font-bold text-slate-900">
-                  {s.customer_name || "Visitor"}
-                </p>
-                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                  {s.status === "waiting_agent" ? "Needs Reply" : s.status || "open"}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
-              <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
-            </button>
-          ))}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-1.5 text-sm font-bold text-white shadow-sm">
+          <span>Live Chat</span>
+          <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-orange-600">
+            {unreadCount}
+          </span>
         </div>
       </div>
 
-      <div className="flex min-h-[540px] flex-col rounded-xl border border-slate-200 bg-white md:col-span-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-          <div>
-            <p className="text-sm font-extrabold text-slate-900">
-              {active?.customer_name || "Visitor"}
-            </p>
-            <p className="text-xs text-slate-500">
-              {active?.customer_phone || "No phone"} {selectedId ? `• ${selectedId}` : ""}
-            </p>
-          </div>
-          <div className="flex gap-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-3">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">
+              Customer Chats ({sessions.length})
+            </h3>
             <button
               type="button"
-              onClick={() => void setStatus("bot")}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={() => void fetchSessions(true)}
+              className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Return to Bot
-            </button>
-            <button
-              type="button"
-              onClick={() => void setStatus("closed")}
-              className="rounded-md bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-200"
-            >
-              Close
+              Sync
             </button>
           </div>
-        </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-          {loadingMsgs && messages.length === 0 ? (
-            <p className="text-xs text-slate-400">Loading messages...</p>
-          ) : messages.length === 0 ? (
-            <p className="text-xs text-slate-400">No messages in this chat yet.</p>
-          ) : (
-            messages.map((m, idx) => {
-              const isAgent = m.sender === "agent";
-              return (
-                <div
-                  key={String(m.id ?? idx)}
-                  className={`flex flex-col ${isAgent ? "items-end" : "items-start"}`}
-                >
-                  <span className="mb-0.5 text-[11px] text-slate-400">{m.sender}</span>
-                  <div
-                    className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
-                      isAgent
-                        ? "bg-orange-500 text-white"
-                        : "bg-slate-900 text-white"
-                    }`}
-                  >
-                    {m.text}
-                  </div>
+          <div className="space-y-2 max-h-[520px] overflow-y-auto">
+            {sessions.map((s) => (
+              <button
+                key={s.session_id}
+                type="button"
+                onClick={() => setSelectedId(s.session_id)}
+                className={`w-full rounded-lg border p-3 text-left transition ${
+                  selectedId === s.session_id
+                    ? "border-amber-400 bg-amber-50"
+                    : "border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-sm font-bold text-slate-900">
+                    {s.customer_name || "Visitor"}
+                  </p>
+                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                    {s.status === "waiting_agent" ? "Needs Reply" : s.status || "open"}
+                  </span>
                 </div>
-              );
-            })
-          )}
+                <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
+                <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
+              </button>
+            ))}
+          </div>
         </div>
 
-        {errorMsg ? (
-          <p className="px-4 pb-1 text-xs font-semibold text-rose-600">{errorMsg}</p>
-        ) : null}
+        <div className="flex min-h-[540px] flex-col rounded-xl border border-slate-200 bg-white md:col-span-2">
+          <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+            {loadingMsgs && messages.length === 0 ? (
+              <p className="text-xs text-slate-400">Loading messages...</p>
+            ) : messages.length === 0 ? (
+              <p className="text-xs text-slate-400">No messages in this chat yet.</p>
+            ) : (
+              messages.map((m, idx) => {
+                const isAgent = m.sender === "agent";
+                return (
+                  <div
+                    key={String(m.id ?? idx)}
+                    className={`flex flex-col ${isAgent ? "items-end" : "items-start"}`}
+                  >
+                    <span className="mb-0.5 text-[11px] text-slate-400">{m.sender}</span>
+                    <div
+                      className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm ${
+                        isAgent
+                          ? "bg-orange-500 text-white"
+                          : "bg-slate-900 text-white"
+                      }`}
+                    >
+                      {m.text}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
 
-        <form onSubmit={handleReply} className="flex gap-2 border-t border-slate-200 p-3">
-          <input
-            type="text"
-            value={reply}
-            onChange={(e) => setReply(e.target.value)}
-            placeholder="Live বা delayed রিপ্লাই লিখুন..."
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
-          />
-          <button
-            type="submit"
-            disabled={sending || !selectedId}
-            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-60"
-          >
-            {sending ? "Sending..." : "Reply"}
-          </button>
-        </form>
+          {errorMsg ? (
+            <p className="px-4 pb-1 text-xs font-semibold text-rose-600">{errorMsg}</p>
+          ) : null}
+
+          <form onSubmit={handleReply} className="flex gap-2 border-t border-slate-200 p-3">
+            <input
+              type="text"
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              placeholder="Live বা delayed রিপ্লাই লিখুন..."
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+            />
+            <button
+              type="submit"
+              disabled={sending || !selectedId}
+              className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-60"
+            >
+              {sending ? "Sending..." : "Reply"}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );
