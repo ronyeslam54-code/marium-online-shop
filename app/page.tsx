@@ -264,7 +264,7 @@ export default function HomePage() {
                           )}
                         </div>
                         <p className="mt-1 text-xs text-amber-500">
-                          â˜… {item.rating ?? 4.8}{" "}
+                          ★ {item.rating ?? 4.8}{" "}
                           <span className="text-slate-400">
                             ({item.reviews_count ?? 30}+)
                           </span>
