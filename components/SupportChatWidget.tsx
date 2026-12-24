@@ -99,14 +99,19 @@ export default function SupportChatWidget() {
     }
   }
 
-  if (!open) {
+    if (!open) {
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-50 rounded-full bg-orange-500 px-5 py-3 text-sm font-bold text-white shadow-lg hover:bg-orange-600"
+        aria-label="Open Live Chat"
+        className="fixed bottom-4 right-4 z-50 transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none"
       >
-        MCT Support
+        <img
+          src="/live-chat-badge.png"
+          alt="Live Chat"
+          className="h-24 w-24 object-contain drop-shadow-xl"
+        />
       </button>
     );
   }
@@ -181,3 +186,4 @@ export default function SupportChatWidget() {
     </div>
   );
 }
+
