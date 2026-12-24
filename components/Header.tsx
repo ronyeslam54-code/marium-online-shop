@@ -35,22 +35,45 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [catOpen, setCatOpen] = useState(false);
-  const catRef = useRef<HTMLDivElement | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 120, left: 16 });
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const updatePos = () => {
+    if (!btnRef.current) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    const menuWidth = 272;
+    const left = Math.min(Math.max(12, rect.left), window.innerWidth - menuWidth - 12);
+    setMenuPos({ top: rect.bottom + 8, left });
+  };
+
+  const toggleCat = () => {
+    if (!catOpen) updatePos();
+    setCatOpen((v) => !v);
+  };
 
   useEffect(() => {
+    if (!catOpen) return;
     const onDoc = (e: MouseEvent) => {
-      if (catRef.current && !catRef.current.contains(e.target as Node)) setCatOpen(false);
+      const target = e.target as Node;
+      if (btnRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setCatOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setCatOpen(false);
     };
+    const onScrollOrResize = () => updatePos();
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
     return () => {
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
     };
-  }, []);
+  }, [catOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,77 +83,60 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
-          <span className="text-2xl font-extrabold tracking-tight text-[#0b57d0] md:text-3xl">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
+          <span className="text-xl font-extrabold tracking-tight text-[#0b57d0] md:text-2xl">
             Marium Computer &amp; Technology
           </span>
         </Link>
 
-        <form onSubmit={handleSearch} className="flex flex-1 min-w-[220px] max-w-xl items-center gap-2">
+        <form onSubmit={handleSearch} className="flex min-w-[200px] max-w-md flex-1 items-center gap-2">
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search processor, motherboard, RAM, SSD..."
-            className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#1565d8] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-[#1565d8] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
           <button
             type="submit"
-            className="rounded-lg bg-[#1565d8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d47a1]"
+            className="rounded-lg bg-[#1565d8] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-[#0d47a1]"
           >
             Search
           </button>
         </form>
 
-        <div className="flex items-center gap-3 text-sm font-semibold">
+        <div className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
           <a href="https://maps.google.com/?q=Pouro+Market+Joypurhat" target="_blank" rel="noreferrer" className="hidden text-slate-700 hover:text-[#0b57d0] md:inline">
             Joypurhat
           </a>
           <a href="tel:+8801796988829" className="hidden text-slate-700 hover:text-[#0b57d0] lg:inline">
             +8801796988829
           </a>
-          <a href="https://wa.me/8801796988829" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-600 px-3 py-1.5 text-emerald-700 hover:bg-emerald-50">
+          <a href="https://wa.me/8801796988829" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-600 px-2.5 py-1 text-emerald-700 hover:bg-emerald-50">
             WhatsApp
           </a>
-          <Link href="/login" className="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-800 hover:bg-slate-100">
+          <Link href="/login" className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100">
             Login
           </Link>
-          <Link href="/cart" className="rounded-lg bg-[#0b57d0] px-3.5 py-1.5 text-white hover:bg-blue-700">
+          <Link href="/cart" className="rounded-lg bg-[#0b57d0] px-3 py-1 text-white hover:bg-blue-700">
             Cart ({cartCount})
           </Link>
         </div>
       </div>
 
       <nav className="relative bg-[#1565d8] text-white shadow-sm">
-        <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-2.5 text-base font-semibold md:text-[17px]">
-          <div ref={catRef} className="relative shrink-0">
-            <button
-              type="button"
-              onClick={() => setCatOpen((v) => !v)}
-              aria-expanded={catOpen}
-              className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#0d47a1] px-4 py-2 font-bold text-white hover:bg-[#0b3c8a]"
-            >
-              <span>All Categories</span>
-              <span className="text-xs">{catOpen ? "▲" : "▼"}</span>
-            </button>
-            {catOpen && (
-              <div className="fixed left-4 right-4 top-[128px] z-50 mx-auto max-w-5xl rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 md:absolute md:left-0 md:right-auto md:top-full md:mt-2 md:w-72">
-                <div className="max-h-80 overflow-y-auto">
-                  {CATEGORY_ITEMS.map((c) => (
-                    <Link
-                      key={c.href}
-                      href={c.href}
-                      onClick={() => setCatOpen(false)}
-                      className="block rounded-lg px-3.5 py-2 text-[15px] font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
-                    >
-                      {c.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2 text-[13px] font-semibold md:text-[14px]">
+          <button
+            ref={btnRef}
+            type="button"
+            onClick={toggleCat}
+            aria-expanded={catOpen}
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0d47a1] px-3 py-1.5 font-bold text-white hover:bg-[#0b3c8a]"
+          >
+            <span>All Categories</span>
+            <span className="text-[10px]">{catOpen ? "▲" : "▼"}</span>
+          </button>
 
           {MAIN_NAV.map((item) =>
             item.external ? (
@@ -139,7 +145,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
                 href={item.href}
                 target="_blank"
                 rel="noreferrer"
-                className="whitespace-nowrap rounded-lg px-3.5 py-2 text-white/95 hover:bg-white/15"
+                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15"
               >
                 {item.label}
               </a>
@@ -147,7 +153,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
               <Link
                 key={item.label}
                 href={item.href}
-                className="whitespace-nowrap rounded-lg px-3.5 py-2 text-white/95 hover:bg-white/15"
+                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15"
               >
                 {item.label}
               </Link>
@@ -158,13 +164,34 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
             <Link
               key={"bar-" + c.href}
               href={c.href}
-              className="whitespace-nowrap rounded-lg px-3.5 py-2 text-white/90 hover:bg-white/15"
+              className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/90 hover:bg-white/15"
             >
               {c.label}
             </Link>
           ))}
         </div>
       </nav>
+
+      {catOpen && (
+        <div
+          ref={menuRef}
+          style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px`, width: "272px" }}
+          className="fixed z-[9999] rounded-xl border border-slate-200 bg-white p-2 text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <div className="max-h-80 overflow-y-auto">
+            {CATEGORY_ITEMS.map((c) => (
+              <Link
+                key={c.href}
+                href={c.href}
+                onClick={() => setCatOpen(false)}
+                className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
+              >
+                {c.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
