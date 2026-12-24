@@ -12,6 +12,13 @@ function getSupabaseAdmin() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+function mapSession(row: Record<string, unknown>) {
+  return {
+    ...row,
+    session_id: String(row.session_id || row.id || ""),
+  };
+}
+
 export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get("session_id")?.trim() || "";
   const sb = getSupabaseAdmin();
@@ -24,7 +31,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { data: sessions, error: sErr } = await sb
+    const { data: rawSessions, error: sErr } = await sb
       .from("conversations")
       .select("*")
       .order("updated_at", { ascending: false })
@@ -37,6 +44,10 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const sessions = (rawSessions || []).map((r) =>
+      mapSession(r as Record<string, unknown>)
+    );
+
     let messages: unknown[] = [];
     if (sessionId) {
       const { data: msgs, error: mErr } = await sb
@@ -47,14 +58,14 @@ export async function GET(req: NextRequest) {
 
       if (mErr) {
         return NextResponse.json(
-          { error: mErr.message, sessions: sessions || [], messages: [] },
+          { error: mErr.message, sessions, messages: [] },
           { status: 500 }
         );
       }
       messages = msgs || [];
     }
 
-    return NextResponse.json({ sessions: sessions || [], messages });
+    return NextResponse.json({ sessions, messages });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to load chat";
     return NextResponse.json(
@@ -77,38 +88,50 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const action = String(body?.action || "send").trim();
     const sessionId = String(body?.session_id || body?.conversation_id || "").trim();
-    const text = String(body?.text || body?.message || "").trim();
-    const sender =
-      action === "reply"
-        ? "agent"
-        : String(body?.sender || "customer").trim();
-    const customerName = String(body?.customer_name || body?.name || "Visitor").trim();
-    const customerPhone = String(body?.customer_phone || body?.phone || "").trim();
 
     if (!sessionId) {
       return NextResponse.json({ error: "session_id required" }, { status: 400 });
     }
+
+    const now = new Date().toISOString();
+
+    if (action === "set_status") {
+      const status = String(body?.status || "active").trim();
+      await sb
+        .from("conversations")
+        .update({ status, updated_at: now })
+        .eq("id", sessionId);
+
+      const { data: msgs } = await sb
+        .from("chat_messages")
+        .select("*")
+        .eq("conversation_id", sessionId)
+        .order("created_at", { ascending: true });
+
+      return NextResponse.json({ ok: true, session_id: sessionId, messages: msgs || [] });
+    }
+
+    const text = String(body?.text || body?.message || "").trim();
     if (!text) {
       return NextResponse.json({ error: "empty message" }, { status: 400 });
     }
 
-    const now = new Date().toISOString();
+    const isAgent = action === "agent_reply" || action === "reply";
+    const sender = isAgent ? "agent" : String(body?.sender || "customer").trim();
+    const customerName = String(body?.customer_name || body?.name || "Visitor").trim();
+    const customerPhone = String(body?.customer_phone || body?.phone || "").trim();
 
-    const { error: convErr } = await sb.from("conversations").upsert(
+    await sb.from("conversations").upsert(
       {
         id: sessionId,
         customer_name: customerName || "Visitor",
         customer_phone: customerPhone || null,
         last_message: text,
-        status: action === "reply" ? "active" : "open",
+        status: isAgent ? "active" : "waiting_agent",
         updated_at: now,
       },
       { onConflict: "id" }
     );
-
-    if (convErr) {
-      return NextResponse.json({ error: convErr.message }, { status: 500 });
-    }
 
     const { data: inserted, error: msgErr } = await sb
       .from("chat_messages")
@@ -125,7 +148,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: msgErr.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, session_id: sessionId, message: inserted });
+    const { data: allMsgs } = await sb
+      .from("chat_messages")
+      .select("*")
+      .eq("conversation_id", sessionId)
+      .order("created_at", { ascending: true });
+
+    return NextResponse.json({
+      ok: true,
+      session_id: sessionId,
+      message: inserted,
+      messages: allMsgs || [],
+    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to save chat";
     return NextResponse.json({ error: msg }, { status: 500 });
