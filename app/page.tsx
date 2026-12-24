@@ -191,21 +191,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left Category Sidebar */}
-          <aside className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-[#0b172a] lg:col-span-3">
-            <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800/80">
-              => (
-                <li key={cat.slug}>
-                  <Link
-                    href={`/category/${cat.slug}`}
-                    className="flex items-center justify-between px-4 py-3 text-slate-700 transition hover:bg-blue-50 hover:text-[#0b57d0] dark:text-slate-200 dark:hover:bg-slate-800/70 dark:hover:text-sky-400"
-                  >
-                    <span className="font-medium">{cat.label}</span>
-                    <span className="text-slate-400 dark:text-slate-500">›</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
+          
 
           {/* Hero Banner */}
           <div className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-gradient-to-r from-[#071952] via-[#0b3b91] to-[#1165e8] p-6 text-white shadow-md dark:border-slate-800 dark:from-[#061124] dark:via-[#0a2347] dark:to-[#0d3b66] sm:p-10 col-span-full">
@@ -530,6 +516,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
