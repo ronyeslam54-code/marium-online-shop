@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { FormEvent, useEffect, useState } from "react";
+import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 
 type WidgetMsg = {
   id?: string | number;
@@ -9,36 +9,112 @@ type WidgetMsg = {
   created_at?: string;
 };
 
-const STORAGE_KEY = "mct_support_session_id";
+const SESSION_KEY = "mct_support_session_id";
+const PROFILE_KEY = "mct_support_customer_profile";
+const AVATAR_SRC = "/live-chat-badge.png";
+
+const QUICK_REPLIES = [
+  { label: "পণ্যের দাম জানতে চাই", icon: "cart" },
+  { label: "ডেলিভারি কত দিন?", icon: "truck" },
+  { label: "ওয়ারেন্টি সম্পর্কে জানতে চাই", icon: "shield" },
+  { label: "অন্যান্য প্রশ্ন", icon: "gear" },
+] as const;
+
+const INITIAL_MESSAGES: WidgetMsg[] = [
+  {
+    id: "agent-connected",
+    sender: "agent",
+    text: "আপনার সাথে আমাদের একজন এজেন্ট connected আছেন।\nআপনি কী জানতে চান বলুন?",
+  },
+  {
+    id: "welcome-msg",
+    sender: "agent",
+    text: "আসসালামু আলাইকুম! 🤝\nলোকেশন, COD ডেলিভারি চার্জ বা ওয়েবসাইট সম্পর্কে জানতে পারেন,\nঅন্যান্য প্রশ্ন থাকলে বলুন।",
+  },
+];
 
 function getOrCreateSessionId() {
   if (typeof window === "undefined") return "";
-  let sid = window.localStorage.getItem(STORAGE_KEY) || "";
+  let sid = window.localStorage.getItem(SESSION_KEY) || "";
   if (!sid) {
     sid = `CHAT-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    window.localStorage.setItem(STORAGE_KEY, sid);
+    window.localStorage.setItem(SESSION_KEY, sid);
   }
   return sid;
 }
 
+function formatTime(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function QuickIcon({ kind }: { kind: "cart" | "truck" | "shield" | "gear" }) {
+  if (kind === "cart") {
+    return (
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-orange-500 text-white">
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.9c.8 0 1.5-.4 1.8-1.1L22 6H6.2L5.3 4H2v2h2l3.6 7.6-1.3 2.4c-.2.3-.3.7-.3 1 0 1.1.9 2 2 2h12v-2H7.4l1.1-2z" />
+        </svg>
+      </span>
+    );
+  }
+  if (kind === "truck") {
+    return (
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-orange-500 text-white">
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.7 1.3 3 3 3s3-1.3 3-3h6c0 1.7 1.3 3 3 3s3-1.3 3-3h2v-5l-3-4zM6 18.5c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5zm12 0c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5zM17 12V9.5h2.2l1.3 2.5H17z" />
+        </svg>
+      </span>
+    );
+  }
+  if (kind === "shield") {
+    return (
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3zm-1 14l-3.5-3.5 1.4-1.4L11 13.2l4.6-4.6 1.4 1.4L11 16z" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19.1 12.9c.1-.3.1-.6.1-.9s0-.6-.1-.9l2.1-1.6c.2-.2.2-.4.1-.7l-2-3.5c-.1-.2-.4-.3-.6-.2l-2.5 1c-.5-.4-1.1-.7-1.7-1l-.4-2.6c0-.2-.3-.4-.5-.4h-4c-.3 0-.5.2-.5.4l-.4 2.6c-.6.2-1.2.6-1.7 1l-2.5-1c-.2-.1-.5 0-.6.2l-2 3.5c-.1.2-.1.5.1.7l2.1 1.6c-.1.3-.1.6-.1.9s0 .6.1.9L2.7 14.5c-.2.2-.2.4-.1.7l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5c.1-.2.1-.5-.1-.7l-2.1-1.6zM12 15.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z" />
+      </svg>
+    </span>
+  );
+}
+
 export default function SupportChatWidget() {
   const [open, setOpen] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [profileSaved, setProfileSaved] = useState(false);
   const [input, setInput] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
   const [sending, setSending] = useState(false);
-  const [messages, setMessages] = useState<WidgetMsg[]>([
-    {
-      id: "welcome",
-      sender: "bot",
-      text: "আসসালামু আলাইকুম! লোকেশন, COD ডেলিভারি চার্জ বা ওয়ারেন্টি সম্পর্কে জানতে পারেন; অন্য প্রশ্নে এজেন্ট কানেক্ট হবে।",
-    },
-  ]);
+  const [messages, setMessages] = useState<WidgetMsg[]>(INITIAL_MESSAGES);
+
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const sid = getOrCreateSessionId();
-    setSessionId(sid);
+    setSessionId(getOrCreateSessionId());
+    try {
+      const raw = window.localStorage.getItem(PROFILE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { name?: string; phone?: string };
+        if (parsed.name) setName(parsed.name);
+        if (parsed.phone) setPhone(parsed.phone);
+        if (parsed.name || parsed.phone) setProfileSaved(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   useEffect(() => {
@@ -51,7 +127,7 @@ export default function SupportChatWidget() {
       );
       const data = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(data.messages) && data.messages.length > 0) {
-        setMessages(data.messages);
+        setMessages([...INITIAL_MESSAGES, ...data.messages]);
       }
     }
 
@@ -62,20 +138,56 @@ export default function SupportChatWidget() {
     return () => window.clearInterval(t);
   }, [sessionId]);
 
-  async function handleSend(e: FormEvent) {
-    e.preventDefault();
-    const text = input.trim();
-    if (!text || !sessionId || sending) return;
+  useEffect(() => {
+    if (open && !minimized) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, open, minimized]);
 
+  function saveProfile(nextName: string, nextPhone: string) {
+    try {
+      window.localStorage.setItem(
+        PROFILE_KEY,
+        JSON.stringify({ name: nextName.trim(), phone: nextPhone.trim() })
+      );
+      if (nextName.trim() || nextPhone.trim()) setProfileSaved(true);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function handleAttachmentChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAttachmentName(file.name);
+    }
+  }
+
+  async function sendCustomerText(rawText: string) {
+    const cleanText = rawText.trim();
+    const combined = attachmentName
+      ? cleanText
+        ? `${cleanText} [Attachment: ${attachmentName}]`
+        : `[Attachment: ${attachmentName}]`
+      : cleanText;
+
+    if (!combined || !sessionId || sending) return;
+
+    saveProfile(name, phone);
     setSending(true);
+
+    const nowIso = new Date().toISOString();
     const optimistic: WidgetMsg = {
       id: `local-${Date.now()}`,
       sender: "customer",
-      text,
-      created_at: new Date().toISOString(),
+      text: combined,
+      created_at: nowIso,
     };
+
     setMessages((prev) => [...prev, optimistic]);
     setInput("");
+    setAttachmentName("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
 
     try {
       const res = await fetch("/api/support-chat", {
@@ -87,29 +199,37 @@ export default function SupportChatWidget() {
           customer_name: name.trim() || "Visitor",
           customer_phone: phone.trim(),
           sender: "customer",
-          text,
+          text: combined,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(data.messages) && data.messages.length > 0) {
-        setMessages(data.messages);
+        setMessages([...INITIAL_MESSAGES, ...data.messages]);
       }
     } finally {
       setSending(false);
     }
   }
 
-    if (!open) {
+  async function handleSend(e: FormEvent) {
+    e.preventDefault();
+    await sendCustomerText(input);
+  }
+
+  if (!open) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          setMinimized(false);
+        }}
         aria-label="Open Live Chat"
         className="fixed bottom-4 right-4 z-50 transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none"
       >
         <img
-          src="/live-chat-badge.png"
-          alt="Live Chat"
+          src={AVATAR_SRC}
+          alt="MCT Live Chat"
           className="h-24 w-24 object-contain drop-shadow-xl"
         />
       </button>
@@ -117,73 +237,211 @@ export default function SupportChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex w-[360px] max-w-[92vw] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-      <div className="flex items-center justify-between bg-orange-500 px-4 py-3 text-white">
-        <div>
-          <p className="text-sm font-extrabold">MCT Support</p>
-          <p className="text-[11px] opacity-90">Live Agent Sync</p>
+    <div className="fixed bottom-4 right-4 z-50 flex w-[410px] max-w-[95vw] flex-col overflow-hidden rounded-3xl border border-orange-200 bg-[#fffaf5] shadow-2xl">
+      <div className="flex items-center justify-between bg-gradient-to-r from-[#ff7a00] via-[#ff6a00] to-[#ff8c1a] px-4 py-3 text-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative h-12 w-12 shrink-0">
+            <img
+              src={AVATAR_SRC}
+              alt="Agent Avatar"
+              className="h-12 w-12 rounded-full border-2 border-white object-cover object-top bg-white"
+            />
+            <span
+              title="Online"
+              className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#22c55e]"
+            />
+          </div>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[17px] font-bold tracking-tight">MCT Support</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-medium text-white/95">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
+              Live Agent Online
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-md px-2 py-1 text-sm font-bold hover:bg-white/20"
-        >
-          ✕
-        </button>
+
+        <div className="flex items-center divide-x divide-white/35 text-lg font-medium">
+          <button
+            type="button"
+            onClick={() => setMinimized((v) => !v)}
+            aria-label="Minimize Chat"
+            className="px-3 py-1 hover:bg-white/15 rounded-l-md"
+          >
+            —
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setMinimized(false);
+            }}
+            aria-label="Close Chat"
+            className="px-3 py-1 hover:bg-white/15 rounded-r-md"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 border-b border-slate-100 p-2.5">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="আপনার নাম"
-          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
-        />
-        <input
-          type="text"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="মোবাইল নম্বর"
-          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
-        />
-      </div>
-
-      <div className="flex h-[320px] flex-col gap-2 overflow-y-auto p-3">
-        {messages.map((m, idx) => {
-          const isCustomer = m.sender === "customer";
-          return (
-            <div
-              key={String(m.id ?? idx)}
-              className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
-                isCustomer
-                  ? "self-end bg-slate-900 text-white"
-                  : "self-start bg-slate-100 text-slate-800"
-              }`}
-            >
-              {m.text}
+      {!minimized ? (
+        <>
+          {!profileSaved ? (
+            <div className="grid grid-cols-2 gap-2 border-b border-orange-100 bg-white/90 px-3 py-2">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="আপনার নাম"
+                className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
+              />
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="মোবাইল নম্বর"
+                className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
+              />
             </div>
-          );
-        })}
-      </div>
+          ) : (
+            <div className="flex items-center justify-between border-b border-orange-100 bg-white/80 px-3.5 py-1 text-[11px] text-slate-600">
+              <span className="truncate">
+                {name || "Visitor"} {phone ? `• ${phone}` : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProfileSaved(false)}
+                className="font-semibold text-orange-600 hover:underline"
+              >
+                Edit
+              </button>
+            </div>
+          )}
 
-      <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-200 p-2.5">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="মেসেজ লিখুন..."
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-orange-500"
-        />
-        <button
-          type="submit"
-          disabled={sending}
-          className="rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-60"
-        >
-          {sending ? "..." : "Send"}
-        </button>
-      </form>
+          <div className="flex h-[430px] flex-col gap-3.5 overflow-y-auto px-4 py-4">
+            {messages.map((m, idx) => {
+              const isCustomer = m.sender === "customer";
+              const isFirstAgent = m.id === "agent-connected";
+              const isWelcome = m.id === "welcome-msg";
+              const timeLabel = formatTime(m.created_at) || (isFirstAgent || isWelcome ? "3:16 PM" : "");
+
+              if (isCustomer) {
+                return (
+                  <div key={String(m.id ?? idx)} className="flex flex-col items-end">
+                    <div className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-br-sm border border-orange-200 bg-white px-4 py-2.5 text-[13px] leading-relaxed text-slate-900 shadow-sm">
+                      {m.text}
+                    </div>
+                    {timeLabel ? (
+                      <span className="mt-1 text-[11px] text-slate-400">{timeLabel}</span>
+                    ) : null}
+                  </div>
+                );
+              }
+
+              return (
+                <div key={String(m.id ?? idx)} className="flex flex-col items-start">
+                  <div className="flex items-start gap-2.5 max-w-[92%]">
+                    <img
+                      src={AVATAR_SRC}
+                      alt="Agent"
+                      className="mt-0.5 h-10 w-10 shrink-0 rounded-full border border-orange-200 object-cover object-top bg-white shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <div
+                        className={`whitespace-pre-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-sm ${
+                          isFirstAgent
+                            ? "bg-[#ffe9d6] text-slate-900"
+                            : "bg-[#eceef1] text-slate-900"
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                      {timeLabel ? (
+                        <p className="mt-1 px-1 text-[11px] text-slate-400">{timeLabel}</p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {isWelcome ? (
+                    <div className="mt-3 grid w-full grid-cols-2 gap-2.5">
+                      {QUICK_REPLIES.map((qr) => (
+                        <button
+                          key={qr.label}
+                          type="button"
+                          disabled={sending}
+                          onClick={() => void sendCustomerText(qr.label)}
+                          className="flex items-center gap-2 rounded-full border border-[#f59e0b]/70 bg-white px-3 py-2 text-left text-[12px] font-semibold text-slate-900 shadow-sm transition hover:border-orange-500 hover:bg-orange-50 disabled:opacity-50"
+                        >
+                          <QuickIcon kind={qr.icon} />
+                          <span className="truncate">{qr.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          {attachmentName ? (
+            <div className="flex items-center justify-between border-t border-orange-100 bg-orange-50 px-3.5 py-1.5 text-[11px] text-orange-800">
+              <span className="truncate">📎 {attachmentName}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAttachmentName("");
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="font-bold hover:text-orange-950"
+              >
+                ✕
+              </button>
+            </div>
+          ) : null}
+
+          <form
+            onSubmit={handleSend}
+            className="flex items-center gap-2.5 border-t border-orange-100 bg-white px-3.5 py-3"
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              onChange={handleAttachmentChange}
+              className="hidden"
+            />
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-orange-200 bg-white px-3 py-2 focus-within:border-orange-500">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Attach File"
+                className="text-slate-500 hover:text-orange-600"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+                </svg>
+              </button>
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="মেসেজ লিখুন..."
+                className="w-full bg-transparent text-[13px] text-slate-800 outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={sending}
+              className="flex items-center gap-1.5 rounded-2xl bg-[#ff7a00] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#ea6c00] disabled:opacity-60"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+              </svg>
+              <span>{sending ? "..." : "Send"}</span>
+            </button>
+          </form>
+        </>
+      ) : null}
     </div>
   );
 }
-
