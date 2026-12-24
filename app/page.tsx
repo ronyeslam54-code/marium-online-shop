@@ -103,7 +103,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              ðŸ›¡
+              OK
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -117,7 +117,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              ðŸšš
+              COD
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -131,7 +131,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              ðŸŽ§
+              24/7
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -145,7 +145,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#0b172a]">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-lg font-bold text-[#0b57d0] dark:bg-sky-500/15 dark:text-sky-400">
-              â†»
+              7D
             </span>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -178,7 +178,7 @@ export default function HomePage() {
 
             <div className="my-6 flex h-44 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-center">
               <div>
-                <p className="text-3xl">ðŸ’»</p>
+                <p className="text-3xl"></p>
                 <p className="mt-2 text-xs font-semibold text-blue-100">
                   Tested Desktop &amp; Parts
                 </p>
@@ -275,7 +275,7 @@ export default function HomePage() {
                         href={href}
                         className="mt-3 block w-full rounded-lg bg-[#0b57d0] py-2 text-center text-xs font-bold text-white transition hover:bg-[#0842a0] dark:bg-[#00a8e8] dark:text-slate-950 dark:hover:bg-[#1ab8f5]"
                       >
-                        ðŸ›’ View / Add to Cart
+                         View / Add to Cart
                       </Link>
                     </div>
                   );
@@ -320,7 +320,7 @@ export default function HomePage() {
 
             <div className="rounded-xl bg-gradient-to-br from-[#081f5c] to-[#0b57d0] p-5 text-white shadow-sm dark:border dark:border-slate-800 dark:from-[#061124] dark:to-[#0b2545]">
               <p className="text-xs font-semibold text-blue-200">
-                ðŸŽ§ Need Help?
+                24/7 Need Help?
               </p>
               <p className="mt-1 text-sm font-bold">Call or WhatsApp Now</p>
               <div className="mt-3">

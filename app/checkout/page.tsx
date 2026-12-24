@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -119,13 +119,38 @@ export default function CheckoutPage() {
     if (items.length === 0) return;
     setSubmitting(true);
     const code = `MCT-${Date.now().toString().slice(-6)}`;
+    const payload = {
+      order_code: code,
+      customer_name: customerName.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      delivery_area: deliveryArea,
+      package_type: hasHeavyItems ? "desktop_or_heavy" : "components",
+      note: note.trim() || null,
+      items,
+      subtotal,
+      delivery_charge: deliveryCharge,
+      total,
+      status: "Pending",
+    };
+
     try {
-      await supabase.from("orders").insert({
-        order_code: code, customer_name: customerName.trim(), phone: phone.trim(),
-        address: address.trim(), delivery_area: deliveryArea,
-        package_type: hasHeavyItems ? "desktop_or_heavy" : "components",
-        note: note.trim() || null, items, subtotal, delivery_charge: deliveryCharge, total, status: "Pending",
-      });
+      const { error: insertError } = await supabase.from("orders").insert(payload);
+      if (insertError) {
+        console.error("Supabase order insert failed:", insertError);
+      }
+    } catch (err) {
+      console.error("Order insert exception:", err);
+    }
+
+    try {
+      const existingRaw = window.localStorage.getItem("mct_orders");
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const nextOrders = [
+        { ...payload, created_at: new Date().toISOString() },
+        ...(Array.isArray(existing) ? existing : []),
+      ];
+      window.localStorage.setItem("mct_orders", JSON.stringify(nextOrders));
     } catch {}
     CART_KEYS.forEach((k) => window.localStorage.removeItem(k));
     window.localStorage.removeItem("mct_last_order_item");
