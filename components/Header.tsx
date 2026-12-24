@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -42,14 +42,14 @@ export default function Header() {
         {/* Brand Logo */}
         <Link href="/" className="flex shrink-0 items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500/15 text-xl text-sky-400 ring-1 ring-sky-400/30">
-            🖥
+            ðŸ–¥
           </div>
           <div className="leading-tight">
             <span className="block text-base font-extrabold tracking-tight text-sky-400 sm:text-xl">
               Marium Computer
             </span>
             <span className="block text-[11px] font-medium text-slate-300">
-              &amp; Technology • Pouro Market, Joypurhat
+              &amp; Technology â€¢ Pouro Market, Joypurhat
             </span>
           </div>
         </Link>
@@ -66,7 +66,7 @@ export default function Header() {
             placeholder={
               lang === "EN"
                 ? "Search processor, motherboard, RAM, SSD..."
-                : "প্রসেসর, মাদারবোর্ড, র‍্যাম, এসএসডি খুঁজুন..."
+                : "à¦ªà§à¦°à¦¸à§‡à¦¸à¦°, à¦®à¦¾à¦¦à¦¾à¦°à¦¬à§‹à¦°à§à¦¡, à¦°â€à§à¦¯à¦¾à¦®, à¦à¦¸à¦à¦¸à¦¡à¦¿ à¦–à§à¦à¦œà§à¦¨..."
             }
             className="min-w-0 flex-1 bg-transparent px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:outline-none"
           />
@@ -74,7 +74,7 @@ export default function Header() {
             type="submit"
             className="shrink-0 bg-[#00a8e8] px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-[#1ab8f5]"
           >
-            {lang === "EN" ? "Search" : "খুঁজুন"}
+            {lang === "EN" ? "Search" : "à¦–à§à¦à¦œà§à¦¨"}
           </button>
         </form>
 
@@ -98,7 +98,7 @@ export default function Header() {
             }
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-amber-300 transition hover:border-sky-400"
           >
-            <span>{theme === "light" ? "🌙" : "☀️"}</span>
+            <span>{theme === "light" ? "ðŸŒ™" : "â˜€ï¸"}</span>
             <span>{theme === "light" ? "Dark" : "Normal"}</span>
           </button>
 
@@ -107,15 +107,15 @@ export default function Header() {
             onClick={() => setLang(lang === "EN" ? "BN" : "EN")}
             className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-sky-400 transition hover:border-sky-400"
           >
-            {lang === "EN" ? "বাংলা" : "English"}
+            {lang === "EN" ? "à¦¬à¦¾à¦‚à¦²à¦¾" : "English"}
           </button>
 
           <Link
             href="/cart"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white transition hover:border-sky-400"
           >
-            <span>🛒</span>
-            <span>{lang === "EN" ? "Cart" : "কার্ট"}</span>
+            <span>ðŸ›’</span>
+            <span>{lang === "EN" ? "Cart" : "à¦•à¦¾à¦°à§à¦Ÿ"}</span>
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#00a8e8] px-1.5 text-[11px] font-extrabold text-slate-950">
               0
             </span>
