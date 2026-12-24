@@ -28,10 +28,26 @@ export default function CategoryClient({ slug }: { slug: string }) {
     async function loadCategoryProducts() {
       setLoading(true);
       try {
-        const { data } = await supabase
-          .from("products")
-          .select("*")
-          .eq("category", slug);
+        const normSlug = decodeURIComponent(String(slug || "")).trim().toLowerCase();
+        const isAll = ["all-products", "all", "products"].includes(normSlug);
+        let rows = [];
+        if (isAll) {
+          const res = await supabase.from("products").select("*");
+          rows = Array.isArray(res.data) ? res.data : [];
+        } else {
+          const res = await supabase.from("products").select("*").ilike("category", normSlug.replace(/-/g, " "));
+          rows = Array.isArray(res.data) ? res.data : [];
+          if (rows.length === 0) {
+            const allRes = await supabase.from("products").select("*");
+            const allRows = Array.isArray(allRes.data) ? allRes.data : [];
+            const singular = normSlug.replace(/s$/, "");
+            rows = allRows.filter((r) => {
+              const c = String(r.category || r.category_slug || "").toLowerCase().trim();
+              return c === normSlug || c === singular || c === normSlug.replace(/-/g, " ") || c.includes(singular);
+            });
+          }
+        }
+        const data = rows;
 
         if (active && Array.isArray(data)) {
           setProducts(data);
