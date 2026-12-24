@@ -1,2 +1,21 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Marium Computer & Technology - Glassmorphism & Gaming PC BG */
+.mct-pc-bg {
+  background-image: url("/gaming-pc-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  opacity: 0.08;
+  filter: blur(2px) saturate(1.15);
+}
+
+.mct-glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .mct-glass-panel {
+  background: rgba(11, 23, 42, 0.82);
+}
