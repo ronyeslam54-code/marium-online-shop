@@ -146,7 +146,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
       </div>
 
       <nav className="relative bg-[#1565d8] text-white shadow-sm dark:bg-[#0b3c8a]">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-1 px-4 py-2 text-[13px] font-semibold md:text-[14px]">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-1.5 overflow-x-auto whitespace-nowrap px-3 py-2 text-[13px] font-semibold md:flex-wrap md:overflow-visible md:px-4 md:text-[14px]">
           <button
             ref={btnRef}
             type="button"

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 
@@ -23,22 +23,22 @@ const BUBBLE_SIZE = 96;
 const EDGE_MARGIN = 16;
 
 const QUICK_REPLIES = [
-  { label: "পণ্যের দাম জানতে চাই", icon: "cart" },
-  { label: "ডেলিভারি কত দিন?", icon: "truck" },
-  { label: "ওয়ারেন্টি সম্পর্কে জানতে চাই", icon: "shield" },
-  { label: "অন্যান্য প্রশ্ন", icon: "gear" },
+  { label: "?????? ??? ????? ???", icon: "cart" },
+  { label: "???????? ?? ????", icon: "truck" },
+  { label: "?????????? ???????? ????? ???", icon: "shield" },
+  { label: "???????? ??????", icon: "gear" },
 ] as const;
 
 const INITIAL_MESSAGES: WidgetMsg[] = [
   {
     id: "agent-connected",
     sender: "agent",
-    text: "আপনার সাথে আমাদের একজন এজেন্ট connected আছেন।\nআপনি কী জানতে চান বলুন?",
+    text: "????? ???? ?????? ???? ?????? connected ?????\n???? ?? ????? ??? ?????",
   },
   {
     id: "welcome-msg",
     sender: "agent",
-    text: "আসসালামু আলাইকুম! 🤝\nলোকেশন, COD ডেলিভারি চার্জ বা ওয়েবসাইট সম্পর্কে জানতে পারেন,\nঅন্যান্য প্রশ্ন থাকলে বলুন।",
+    text: "???????? ???????! ??\n??????, COD ???????? ????? ?? ????????? ???????? ????? ?????,\n???????? ?????? ????? ?????",
   },
 ];
 
@@ -418,7 +418,7 @@ export default function SupportChatWidget() {
             ? "none"
             : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 220ms ease-out, transform 180ms ease",
         }}
-        className={`fixed z-50 select-none focus:outline-none ${
+        className={`fixed bottom-3 right-3 z-40 scale-90 sm:bottom-5 sm:right-5 sm:z-50 sm:scale-100 origin-bottom-right select-none focus:outline-none ${
           dragging ? "cursor-grabbing scale-105" : "cursor-grab hover:scale-105 active:scale-95"
         }`}
       >
@@ -468,7 +468,7 @@ export default function SupportChatWidget() {
             aria-label="Minimize Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-l-md"
           >
-            —
+            �
           </button>
           <button
             type="button"
@@ -479,7 +479,7 @@ export default function SupportChatWidget() {
             aria-label="Close Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-r-md"
           >
-            ✕
+            ?
           </button>
         </div>
       </div>
@@ -492,21 +492,21 @@ export default function SupportChatWidget() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="আপনার নাম"
+                placeholder="????? ???"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="মোবাইল নম্বর"
+                placeholder="?????? ?????"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
             </div>
           ) : (
             <div className="flex items-center justify-between border-b border-orange-100 bg-white/80 px-3.5 py-1 text-[11px] text-slate-600">
               <span className="truncate">
-                {name || "Visitor"} {phone ? `• ${phone}` : ""}
+                {name || "Visitor"} {phone ? `� ${phone}` : ""}
               </span>
               <button
                 type="button"
@@ -618,7 +618,7 @@ export default function SupportChatWidget() {
                 }}
                 className="font-bold hover:text-orange-950"
               >
-                ✕
+                ?
               </button>
             </div>
           ) : null}
@@ -649,7 +649,7 @@ export default function SupportChatWidget() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="মেসেজ লিখুন..."
+                placeholder="????? ?????..."
                 className="w-full bg-transparent text-[13px] text-slate-800 outline-none"
               />
             </div>
