@@ -468,7 +468,7 @@ export default function SupportChatWidget() {
             aria-label="Minimize Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-l-md"
           >
-            —
+            ï¿½
           </button>
           <button
             type="button"
@@ -506,7 +506,7 @@ export default function SupportChatWidget() {
           ) : (
             <div className="flex items-center justify-between border-b border-orange-100 bg-white/80 px-3.5 py-1 text-[11px] text-slate-600">
               <span className="truncate">
-                {name || "Visitor"} {phone ? `• ${phone}` : ""}
+                {name || "Visitor"} {phone ? `ï¿½ ${phone}` : ""}
               </span>
               <button
                 type="button"
