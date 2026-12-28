@@ -2,6 +2,7 @@
 
 import React, { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { playChatBeep, showChatNotification } from "@/lib/chatNotify";
+import { useBackgroundChatUnreadSync } from "@/lib/chatUnreadSync";
 
 type ChatSession = {
   session_id: string;
@@ -161,6 +162,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
 
   const unreadCount = visibleSessions.filter((s) => s.status === "waiting_agent").length;
   const prevUnreadRef = useRef<number | null>(null);
+  useBackgroundChatUnreadSync(true);
 
   useEffect(() => {
     onUnreadChange?.(unreadCount);
