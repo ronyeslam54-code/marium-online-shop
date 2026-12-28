@@ -291,18 +291,14 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
                 key={s.session_id}
                 type="button"
                 onClick={() => setSelectedId(s.session_id)}
-                className={`w-full rounded-lg border p-3 text-left transition ${
-                  selectedId === s.session_id
-                    ? "border-amber-400 bg-amber-50"
-                    : "border-slate-200 hover:bg-slate-50"
-                }`}
+                className={`rounded-xl border p-3 transition ${isSelected ? "border-slate-900 ring-1 ring-slate-900 bg-white" : needsReply ? "border-rose-300 bg-rose-50/80 hover:bg-rose-50" : "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-sm font-bold text-slate-900">
                     {s.customer_name || "Visitor"}
                   </p>
                   <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                    {s.status === "waiting_agent" ? "Needs Reply" : s.status || "open"}
+                    {s.status === "waiting_agent" ? "bg-rose-100 text-rose-700 border border-rose-200" : s.status || "bg-emerald-100 text-emerald-700 border border-emerald-200"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>

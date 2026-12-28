@@ -24,22 +24,22 @@ const BUBBLE_SIZE = 96;
 const EDGE_MARGIN = 16;
 
 const QUICK_REPLIES = [
-  { label: "?????? ??? ????? ???", icon: "cart" },
-  { label: "???????? ?? ????", icon: "truck" },
-  { label: "?????????? ???????? ????? ???", icon: "shield" },
-  { label: "???????? ??????", icon: "gear" },
+  { label: "সাপোর্ট প্রশ্ন", icon: "cart" },
+  { label: "সাপোর্ট প্রশ্ন", icon: "truck" },
+  { label: "সাপোর্ট প্রশ্ন", icon: "shield" },
+  { label: "সাপোর্ট প্রশ্ন", icon: "gear" },
 ] as const;
 
 const INITIAL_MESSAGES: WidgetMsg[] = [
   {
     id: "agent-connected",
     sender: "agent",
-    text: "????? ???? ?????? ???? ?????? connected ?????\n???? ?? ????? ??? ?????",
+    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
   },
   {
     id: "welcome-msg",
     sender: "agent",
-    text: "???????? ???????! ??\n??????, COD ???????? ????? ?? ????????? ???????? ????? ?????,\n???????? ?????? ????? ?????",
+    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
   },
 ];
 
@@ -490,9 +490,7 @@ export default function SupportChatWidget() {
             onClick={() => setMinimized((v) => !v)}
             aria-label="Minimize Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-l-md"
-          >
-            �
-          </button>
+          >-</button>
           <button
             type="button"
             onClick={() => {
@@ -502,9 +500,7 @@ export default function SupportChatWidget() {
             }}
             aria-label="Close Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-r-md"
-          >
-            ?
-          </button>
+          >x</button>
         </div>
       </div>
 
@@ -516,14 +512,14 @@ export default function SupportChatWidget() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="????? ???"
+                placeholder="আপনার নাম / মোবাইল"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="?????? ?????"
+                placeholder="আপনার নাম / মোবাইল"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
             </div>
@@ -672,11 +668,7 @@ export default function SupportChatWidget() {
               <input
                 type="text"
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="????? ?????..."
-                className="w-full bg-transparent text-[13px] text-slate-800 outline-none"
-              />
-            </div>
+                onChange={(e) =>সাপোর্ট বার্তা</div>
 
             <button
               type="submit"
