@@ -529,31 +529,6 @@ export default function SupportChatWidget() {
 
       {!minimized ? (
         <>
-          {!profileSaved ? (
-            <div className="grid grid-cols-2 gap-2 border-b border-orange-100 bg-white/90 px-3 py-2">
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="আপনার নাম"
-                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-none outline-none ring-0 focus:border-orange-500 focus:outline-none focus:ring-0"
-              />
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="মোবাইল নম্বর"
-                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-none outline-none ring-0 focus:border-orange-500 focus:outline-none focus:ring-0"
-              />
-            </div>
-          ) : (
-            <div className="flex items-center justify-between border-b border-orange-100 bg-white/80 px-3.5 py-1 text-[11px] text-slate-600">
-              <span className="truncate">
-                {name || "Visitor"} {phone ? `• ${phone}` : ""}
-              </span>
-              <button
-                type="button"
-                onClick={() => setProfileSaved(false)}
                 className="font-semibold text-orange-600 hover:underline"
               >
                 Edit
@@ -621,23 +596,6 @@ export default function SupportChatWidget() {
                       ) : null}
                     </div>
                   </div>
-
-                  {isWelcome ? (
-                    <div className="mt-3 grid w-full grid-cols-2 gap-2.5">
-                      {QUICK_REPLIES.map((qr, i) => (
-                        <button
-                          key={`${qr.label}-${i}`}
-                          type="button"
-                          disabled={sending}
-                          onClick={() => void sendCustomerText(qr.label)}
-                          className="flex items-center gap-2 rounded-full border border-[#f59e0b]/70 bg-white px-3 py-2 text-left text-[12px] font-semibold text-slate-900 shadow-sm transition hover:border-orange-500 hover:bg-orange-50 disabled:opacity-50"
-                        >
-                          <QuickIcon kind={qr.icon} />
-                          <span className="truncate">{qr.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
                 </div>
               );
             })}
