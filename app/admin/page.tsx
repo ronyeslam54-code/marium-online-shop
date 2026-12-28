@@ -723,7 +723,7 @@ export default function AdminPage() {
           </div>
         )}
 
-{String(activeTab) !== "live_chat" && (
+{!["live_chat","chat"].includes(String(activeTab)) && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2">
           {[
             { id: "overview" as AdminTab, label: "Profit & Overview" },
