@@ -97,8 +97,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
         "Marium Computer - New Customer Chat",
         `${unreadCount} session(s) waiting for agent reply`,
         "mct-admin-chat"
-      );
-    }
+            });
     prevUnreadRef.current = unreadCount;
     if (typeof window !== "undefined") {
       window.dispatchEvent(
@@ -286,25 +285,29 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
           </div>
 
           <div className="space-y-2 max-h-[520px] overflow-y-auto">
-            {sessions.map((s) => (
-              <button
-                key={s.session_id}
-                type="button"
-                onClick={() => setSelectedId(s.session_id)}
-                className={`rounded-xl border p-3 transition ${isSelected ? "border-slate-900 ring-1 ring-slate-900 bg-white" : needsReply ? "border-rose-300 bg-rose-50/80 hover:bg-rose-50" : "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"}`}
+            {sessions.map((s) => {
+                const isSelected = s.session_id === selectedId;
+                const needsReply = s.status === "waiting_agent";
+                return (
+                <button
+                  key={s.session_id}
+                  type="button"
+                  onClick={() => setSelectedId(s.session_id)}
+                  className={`w-full text-left rounded-xl border p-3 transition ${isSelected ? "border-slate-900 ring-1 ring-slate-900 bg-white" : needsReply ? "border-rose-300 bg-rose-50/80 hover:bg-rose-50" : "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-sm font-bold text-slate-900">
                     {s.customer_name || "Visitor"}
                   </p>
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                    {s.status === "waiting_agent" ? "bg-rose-100 text-rose-700 border border-rose-200" : s.status || "bg-emerald-100 text-emerald-700 border border-emerald-200"}
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${needsReply ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-emerald-100 text-emerald-700 border-emerald-200"}`}>
+                    {needsReply ? "Needs Reply" : s.status || "Replied"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
                 <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
               </button>
-            ))}
+            );
+            }
           </div>
         </div>
 
