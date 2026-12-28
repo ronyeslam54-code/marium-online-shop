@@ -34,12 +34,12 @@ const INITIAL_MESSAGES: WidgetMsg[] = [
   {
     id: "agent-connected",
     sender: "agent",
-    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
+    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
   },
   {
     id: "welcome-msg",
     sender: "agent",
-    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
+    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
   },
 ];
 
@@ -272,6 +272,7 @@ export default function SupportChatWidget() {
       } else {
         setOpen(true);
         setMinimized(false);
+        setUnreadReplyCount(0);
       }
     }
 
@@ -296,25 +297,41 @@ export default function SupportChatWidget() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(data.messages) && data.messages.length > 0) {
         setMessages([...INITIAL_MESSAGES, ...data.messages]);
-      try {
-        const list = Array.isArray(data?.messages) ? data.messages : Array.isArray(data) ? data : [];
-        const agentMsgs = list.filter((x: { id?: string; sender?: string }) => x && x.sender === "agent");
-        if (!initialLoadDoneRef.current) {
-          agentMsgs.forEach((x: { id?: string }) => x.id && seenAgentMsgIdsRef.current.add(String(x.id)));
-          initialLoadDoneRef.current = true;
-        } else {
-          const fresh = agentMsgs.filter((x: { id?: string }) => x.id && !seenAgentMsgIdsRef.current.has(String(x.id)));
-          if (fresh.length > 0) {
-            fresh.forEach((x: { id?: string }) => seenAgentMsgIdsRef.current.add(String(x.id)));
-            playChatBeep();
-            if (!open) {
-              setUnreadReplyCount((c) => c + fresh.length);
-              const lastText = String((fresh[fresh.length - 1] as { message?: string; text?: string })?.message || (fresh[fresh.length - 1] as { text?: string })?.text || "New reply from support");
-              showChatNotification("Marium Computer Support", lastText, "mct-customer-chat");
+        try {
+          const list = Array.isArray(data?.messages) ? data.messages : [];
+          const agentMsgs = list.filter(
+            (x: { id?: string | number; sender?: string }) => x && x.sender === "agent"
+          );
+          if (!initialLoadDoneRef.current) {
+            agentMsgs.forEach(
+              (x: { id?: string | number }) =>
+                x.id !== undefined && seenAgentMsgIdsRef.current.add(String(x.id))
+            );
+            initialLoadDoneRef.current = true;
+          } else {
+            const fresh = agentMsgs.filter(
+              (x: { id?: string | number }) =>
+                x.id !== undefined && !seenAgentMsgIdsRef.current.has(String(x.id))
+            );
+            if (fresh.length > 0) {
+              fresh.forEach((x: { id?: string | number }) =>
+                x.id !== undefined && seenAgentMsgIdsRef.current.add(String(x.id))
+              );
+              playChatBeep();
+              if (!open) {
+                setUnreadReplyCount((c) => c + fresh.length);
+                const last = fresh[fresh.length - 1] as { text?: string };
+                showChatNotification(
+                  "Marium Computer Support",
+                  last?.text || "New reply from support",
+                  "mct-customer-chat"
+                );
+              }
             }
           }
+        } catch {
+          // ignore notification errors
         }
-      } catch {}
       }
     }
 
@@ -323,7 +340,7 @@ export default function SupportChatWidget() {
       void pull();
     }, 3000);
     return () => window.clearInterval(t);
-  }, [sessionId]);
+  }, [sessionId, open]);
 
   useEffect(() => {
     if (open && !minimized) {
@@ -441,16 +458,23 @@ export default function SupportChatWidget() {
             ? "none"
             : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 220ms ease-out, transform 180ms ease",
         }}
-        className={`fixed bottom-3 right-3 z-40 scale-90 sm:bottom-5 sm:right-5 sm:z-50 sm:scale-100 origin-bottom-right select-none focus:outline-none ${
+        className={`fixed z-40 scale-90 sm:z-50 sm:scale-100 origin-bottom-right select-none rounded-full bg-transparent p-0 shadow-none focus:outline-none ${
           dragging ? "cursor-grabbing scale-105" : "cursor-grab hover:scale-105 active:scale-95"
         }`}
       >
-        <img
-          src={AVATAR_SRC}
-          alt="MCT Live Chat"
-          draggable={false}
-          className="h-full w-full object-contain drop-shadow-xl rounded-full overflow-hidden"
-        />
+        <span className="relative block h-full w-full overflow-hidden rounded-full bg-transparent">
+          <img
+            src={AVATAR_SRC}
+            alt="MCT Live Chat"
+            draggable={false}
+            className="h-full w-full rounded-full object-cover bg-transparent"
+          />
+          {unreadReplyCount > 0 ? (
+            <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white shadow">
+              {unreadReplyCount}
+            </span>
+          ) : null}
+        </span>
       </button>
     );
   }
@@ -468,7 +492,7 @@ export default function SupportChatWidget() {
             <img
               src={AVATAR_SRC}
               alt="Agent Avatar"
-              className="h-12 w-12 rounded-full border-2 border-white object-cover object-top bg-transparent rounded-full overflow-hidden"
+              className="h-12 w-12 overflow-hidden rounded-full border-2 border-white bg-transparent object-cover object-top"
             />
             <span
               title="Online"
@@ -489,8 +513,10 @@ export default function SupportChatWidget() {
             type="button"
             onClick={() => setMinimized((v) => !v)}
             aria-label="Minimize Chat"
-            className="px-3 py-1 hover:bg-white/15 rounded-l-md"
-          >-</button>
+            className="rounded-l-md px-3 py-1 hover:bg-white/15"
+          >
+            -
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -499,8 +525,10 @@ export default function SupportChatWidget() {
               setUnreadReplyCount(0);
             }}
             aria-label="Close Chat"
-            className="px-3 py-1 hover:bg-white/15 rounded-r-md"
-          >x</button>
+            className="rounded-r-md px-3 py-1 hover:bg-white/15"
+          >
+            x
+          </button>
         </div>
       </div>
 
@@ -511,22 +539,22 @@ export default function SupportChatWidget() {
               <input
                 type="text"
                 value={name}
-                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setName(e.target.value)}
-                placeholder="আপনার নাম / মোবাইল"
-                className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
+                onChange={(e) => setName(e.target.value)}
+                placeholder="আপনার নাম"
+                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-none outline-none ring-0 focus:border-orange-500 focus:outline-none focus:ring-0"
               />
               <input
                 type="text"
                 value={phone}
-                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setPhone(e.target.value)}
-                placeholder="আপনার নাম / মোবাইল"
-                className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="মোবাইল নম্বর"
+                className="w-full rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 shadow-none outline-none ring-0 focus:border-orange-500 focus:outline-none focus:ring-0"
               />
             </div>
           ) : (
             <div className="flex items-center justify-between border-b border-orange-100 bg-white/80 px-3.5 py-1 text-[11px] text-slate-600">
               <span className="truncate">
-                {name || "Visitor"} {phone ? `� ${phone}` : ""}
+                {name || "Visitor"} {phone ? `• ${phone}` : ""}
               </span>
               <button
                 type="button"
@@ -569,11 +597,11 @@ export default function SupportChatWidget() {
 
               return (
                 <div key={String(m.id ?? idx)} className="flex flex-col items-start">
-                  <div className="flex items-start gap-2.5 max-w-[92%]">
+                  <div className="flex max-w-[92%] items-start gap-2.5">
                     <img
                       src={AVATAR_SRC}
                       alt="Agent"
-                      className="mt-0.5 h-10 w-10 shrink-0 rounded-full border border-orange-200 object-cover object-top bg-transparent shadow-sm rounded-full overflow-hidden"
+                      className="mt-0.5 h-10 w-10 shrink-0 overflow-hidden rounded-full border border-orange-200 bg-transparent object-cover object-top shadow-sm"
                     />
                     <div className="min-w-0">
                       <div
@@ -588,7 +616,7 @@ export default function SupportChatWidget() {
                             src={src}
                             alt="Agent Attachment"
                             onClick={() => setPreviewImg(src)}
-                            className="max-h-52 cursor-pointer rounded-lg object-contain bg-white"
+                            className="max-h-52 cursor-pointer rounded-lg bg-white object-contain"
                           />
                         ) : null}
                         {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
@@ -601,9 +629,9 @@ export default function SupportChatWidget() {
 
                   {isWelcome ? (
                     <div className="mt-3 grid w-full grid-cols-2 gap-2.5">
-                      {QUICK_REPLIES.map((qr) => (
+                      {QUICK_REPLIES.map((qr, i) => (
                         <button
-                          key={qr.label}
+                          key={`${qr.label}-${i}`}
                           type="button"
                           disabled={sending}
                           onClick={() => void sendCustomerText(qr.label)}
@@ -623,9 +651,13 @@ export default function SupportChatWidget() {
 
           {attachmentName ? (
             <div className="flex items-center justify-between border-t border-orange-100 bg-orange-50 px-3.5 py-1.5 text-[11px] text-orange-800">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
                 {imageData ? (
-                  <img src={imageData} alt="Preview" className="h-8 w-8 rounded object-cover border border-orange-200" />
+                  <img
+                    src={imageData}
+                    alt="Preview"
+                    className="h-8 w-8 rounded border border-orange-200 object-cover"
+                  />
                 ) : null}
                 <span className="truncate">{attachmentName}</span>
               </div>
@@ -638,7 +670,7 @@ export default function SupportChatWidget() {
                 }}
                 className="font-bold hover:text-orange-950"
               >
-                ?
+                ✕
               </button>
             </div>
           ) : null}
@@ -661,15 +693,29 @@ export default function SupportChatWidget() {
                 aria-label="Attach File"
                 className="text-slate-500 hover:text-orange-600"
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
                 </svg>
               </button>
               <input
                 type="text"
                 value={input}
-                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setInput(e.target.value)}
-                />
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="মেসেজ লিখুন..."
+                className="w-full flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 shadow-none outline-none ring-0 appearance-none focus:border-0 focus:bg-transparent focus:outline-none focus:ring-0"
+                style={{
+                  border: "none",
+                  outline: "none",
+                  boxShadow: "none",
+                  background: "transparent",
+                }}
+              />
             </div>
 
             <button
