@@ -21,11 +21,17 @@ const CATEGORY_ITEMS = [
   { label: "Accessories", href: "/category/accessories" },
 ];
 
-const END_NAV = [
+const QUICK_NAV = [
+  { label: "Home", href: "/" },
+  { label: "All Products", href: "/category/all" },
+  { label: "Desktop & PC", href: "/category/desktop-pc-laptops" },
   { label: "Order Tracking", href: "/track-order" },
   { label: "Checkout", href: "/checkout" },
+];
+
+const END_NAV = [
   { label: "WhatsApp Support", href: "https://wa.me/8801873885519", external: true },
-  { label: "About Us", href: "/about" },
+  { label: "About Us", href: "/about", external: false },
 ];
 
 export default function Header({ cartCount = 0 }: HeaderProps) {
@@ -119,13 +125,26 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
         </form>
 
         <div className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
-          <a href="https://maps.google.com/?q=Pouro+Market+Joypurhat" target="_blank" rel="noreferrer" className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 md:inline">
+          <a
+            href="https://maps.google.com/?q=Pouro+Market+Joypurhat"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 md:inline"
+          >
             Joypurhat
           </a>
-          <a href="tel:+8801873885519" className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 lg:inline">
+          <a
+            href="tel:+8801873885519"
+            className="hidden text-slate-700 hover:text-[#0b57d0] dark:text-slate-300 lg:inline"
+          >
             01873885519
           </a>
-          <a href="https://wa.me/8801873885519" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-600 px-2.5 py-1 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
+          <a
+            href="https://wa.me/8801873885519"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-lg border border-emerald-600 px-2.5 py-1 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+          >
             WhatsApp / IMO
           </a>
           <button
@@ -136,17 +155,23 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
           >
             {isDark ? "Light Mode" : "Dark Mode"}
           </button>
-          <Link href="/login" className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+          <Link
+            href="/login"
+            className="rounded-lg border border-slate-300 px-2.5 py-1 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
             Login
           </Link>
-          <Link href="/cart" className="rounded-lg bg-[#0b57d0] px-3 py-1 text-white hover:bg-blue-700">
+          <Link
+            href="/cart"
+            className="rounded-lg bg-[#0b57d0] px-3 py-1 text-white hover:bg-blue-700"
+          >
             Cart ({cartCount})
           </Link>
         </div>
       </div>
 
       <nav className="relative bg-[#1565d8] text-white shadow-sm dark:bg-[#0b3c8a]">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-1.5 overflow-x-auto whitespace-nowrap px-3 py-2 text-[13px] font-semibold md:flex-wrap md:overflow-visible md:px-4 md:text-[14px]">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto whitespace-nowrap px-4 py-2 text-[13px] font-semibold md:text-[14px]">
           <button
             ref={btnRef}
             type="button"
@@ -158,25 +183,35 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
             <span className="text-[11px]">{catOpen ? "^" : "v"}</span>
           </button>
 
-          <Link href="/" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
-            Home
-          </Link>
-          <Link href="/category/all" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
-            All Products
-          </Link>
-          <Link href="/category/desktop-pc-laptops" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15">
-            Desktop &amp; PC
-          </Link>
-
-          {CATEGORY_ITEMS.map((c) => (
+          {QUICK_NAV.map((item) => (
             <Link
-              key={"bar-" + c.href}
-              href={c.href}
-              className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/90 hover:bg-white/15"
+              key={item.href}
+              href={item.href}
+              className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-white/95 hover:bg-white/15"
             >
-              {c.label}
+              {item.label}
             </Link>
           ))}
+        </div>
+      </nav>
+
+      {catOpen && (
+        <div
+          ref={menuRef}
+          style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px`, width: "272px" }}
+          className="fixed z-[9999] rounded-xl border border-slate-200 bg-white p-2 text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <div className="max-h-80 overflow-y-auto">
+            {CATEGORY_ITEMS.map((c) => (
+              <Link
+                key={c.href}
+                href={c.href}
+                onClick={() => setCatOpen(false)}
+                className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
+              >
+                {c.label}
+              </Link>
+            ))}
             <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
             {END_NAV.map((item) =>
               item.external ? (
@@ -201,26 +236,6 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
                 </Link>
               )
             )}
-        </div>
-      </nav>
-
-      {catOpen && (
-        <div
-          ref={menuRef}
-          style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px`, width: "272px" }}
-          className="fixed z-[9999] rounded-xl border border-slate-200 bg-white p-2 text-slate-800 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-        >
-          <div className="max-h-80 overflow-y-auto">
-            {CATEGORY_ITEMS.map((c) => (
-              <Link
-                key={c.href}
-                href={c.href}
-                onClick={() => setCatOpen(false)}
-                className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
-              >
-                {c.label}
-              </Link>
-            ))}
           </div>
         </div>
       )}
