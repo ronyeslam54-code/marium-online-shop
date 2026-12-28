@@ -192,6 +192,20 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
               {item.label}
             </Link>
           ))}
+          <a
+            href="https://wa.me/8801873885519"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-white/95 hover:bg-white/15"
+          >
+            WhatsApp Support
+          </a>
+          <Link
+            href="/about"
+            className="shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-white/95 hover:bg-white/15"
+          >
+            About Us
+          </Link>
         </div>
       </nav>
 
@@ -212,30 +226,7 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
                 {c.label}
               </Link>
             ))}
-            <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
-            {END_NAV.map((item) =>
-              item.external ? (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => setCatOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setCatOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
-                >
-                  {item.label}
-                </Link>
-              )
-            )}
+
           </div>
         </div>
       )}
