@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import React, { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { playChatBeep, showChatNotification } from "@/lib/chatNotify";
 
 type ChatSession = {
@@ -23,6 +23,40 @@ type ChatMsg = {
 type Props = {
   onUnreadChange?: (count: number) => void;
 };
+
+const STORAGE_KEYS = {
+  pinnedSessions: "mct_admin_pinned_sessions_v1",
+  deletedSessions: "mct_admin_deleted_sessions_v1",
+  pinnedMsgs: "mct_admin_pinned_msgs_v1",
+  deletedMsgs: "mct_admin_deleted_msgs_v1",
+};
+
+function readIdSet(key: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIdSet(key: string, ids: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(Array.from(new Set(ids))));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getMsgKey(sessionId: string, m: ChatMsg, idx: number): string {
+  if (m.id !== undefined && m.id !== null && String(m.id).trim() !== "") {
+    return `${sessionId}::${String(m.id)}`;
+  }
+  return `${sessionId}::${m.sender}::${m.created_at || ""}::${idx}`;
+}
 
 function extractImageSrc(text: string): { src: string | null; cleanText: string } {
   const dataMatch = text.match(/(data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+)/);
@@ -81,12 +115,48 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [errorMsg, setErrorMsg] = useState("");
   const [previewImg, setPreviewImg] = useState<string | null>(null);
 
+  const [pinnedSessionIds, setPinnedSessionIds] = useState<string[]>(() =>
+    readIdSet(STORAGE_KEYS.pinnedSessions)
+  );
+  const [deletedSessionIds, setDeletedSessionIds] = useState<string[]>(() =>
+    readIdSet(STORAGE_KEYS.deletedSessions)
+  );
+  const [pinnedMsgKeys, setPinnedMsgKeys] = useState<string[]>(() =>
+    readIdSet(STORAGE_KEYS.pinnedMsgs)
+  );
+  const [deletedMsgKeys, setDeletedMsgKeys] = useState<string[]>(() =>
+    readIdSet(STORAGE_KEYS.deletedMsgs)
+  );
+
   const selectedRef = useRef("");
   selectedRef.current = selectedId;
   const fetchingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const deletedSessionSet = useMemo(() => new Set(deletedSessionIds), [deletedSessionIds]);
+  const pinnedSessionSet = useMemo(() => new Set(pinnedSessionIds), [pinnedSessionIds]);
+  const deletedMsgSet = useMemo(() => new Set(deletedMsgKeys), [deletedMsgKeys]);
+  const pinnedMsgSet = useMemo(() => new Set(pinnedMsgKeys), [pinnedMsgKeys]);
 
-  const unreadCount = sessions.filter((s) => s.status === "waiting_agent").length;
+  const visibleSessions = useMemo(() => {
+    const filtered = sessions.filter((s) => !deletedSessionSet.has(s.session_id));
+    return [...filtered].sort((a, b) => {
+      const aPin = pinnedSessionSet.has(a.session_id) ? 1 : 0;
+      const bPin = pinnedSessionSet.has(b.session_id) ? 1 : 0;
+      return bPin - aPin;
+    });
+  }, [sessions, deletedSessionSet, pinnedSessionSet]);
+
+  const visibleMessages = useMemo(() => {
+    return messages
+      .map((m, idx) => ({ m, idx, key: getMsgKey(selectedId, m, idx) }))
+      .filter(({ key }) => !deletedMsgSet.has(key));
+  }, [messages, selectedId, deletedMsgSet]);
+
+  const pinnedMessages = useMemo(() => {
+    return visibleMessages.filter(({ key }) => pinnedMsgSet.has(key));
+  }, [visibleMessages, pinnedMsgSet]);
+
+  const unreadCount = visibleSessions.filter((s) => s.status === "waiting_agent").length;
   const prevUnreadRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -124,6 +194,73 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
     }
   }, [unreadCount, onUnreadChange]);
 
+  function togglePinSession(sessionId: string) {
+    setPinnedSessionIds((prev) => {
+      const next = prev.includes(sessionId)
+        ? prev.filter((id) => id !== sessionId)
+        : [...prev, sessionId];
+      writeIdSet(STORAGE_KEYS.pinnedSessions, next);
+      return next;
+    });
+  }
+
+  async function handleDeleteSession(sessionId: string) {
+    setDeletedSessionIds((prev) => {
+      const next = [...prev, sessionId];
+      writeIdSet(STORAGE_KEYS.deletedSessions, next);
+      return next;
+    });
+    if (selectedId === sessionId) {
+      const remaining = visibleSessions.filter((s) => s.session_id !== sessionId);
+      setSelectedId(remaining[0]?.session_id || "");
+    }
+    try {
+      await fetch("/api/support-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_session", session_id: sessionId }),
+      });
+    } catch {
+      // local hide remains active
+    }
+  }
+
+  function togglePinMessage(msgKey: string) {
+    setPinnedMsgKeys((prev) => {
+      const next = prev.includes(msgKey)
+        ? prev.filter((k) => k !== msgKey)
+        : [...prev, msgKey];
+      writeIdSet(STORAGE_KEYS.pinnedMsgs, next);
+      return next;
+    });
+  }
+
+  async function handleDeleteMessage(msgKey: string, msg: ChatMsg) {
+    setDeletedMsgKeys((prev) => {
+      const next = [...prev, msgKey];
+      writeIdSet(STORAGE_KEYS.deletedMsgs, next);
+      return next;
+    });
+    setPinnedMsgKeys((prev) => {
+      const next = prev.filter((k) => k !== msgKey);
+      writeIdSet(STORAGE_KEYS.pinnedMsgs, next);
+      return next;
+    });
+    try {
+      await fetch("/api/support-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete_message",
+          session_id: selectedId,
+          message_id: msg.id ?? null,
+        }),
+      });
+    } catch {
+      // local hide remains active
+    }
+  }
+
   async function fetchSessions(keepSelection = true) {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
@@ -138,11 +275,12 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
       setSessions(list);
       setErrorMsg("");
 
-      if (list.length > 0) {
+      const activeList = list.filter((s) => !deletedSessionSet.has(s.session_id));
+      if (activeList.length > 0) {
         const current = selectedRef.current;
-        const exists = list.some((s) => s.session_id === current);
+        const exists = activeList.some((s) => s.session_id === current);
         if (!keepSelection || !current || !exists) {
-          setSelectedId(list[0].session_id);
+          setSelectedId(activeList[0].session_id);
         }
       }
     } finally {
@@ -274,7 +412,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
-              Customer Chats ({sessions.length})
+              Customer Chats ({visibleSessions.length})
             </h3>
             <button
               type="button"
@@ -286,54 +424,131 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
           </div>
 
           <div className="space-y-2 max-h-[520px] overflow-y-auto">
-            {sessions.map((s) => {
+            {visibleSessions.map((s) => {
               const isSelected = s.session_id === selectedId;
+              const isPinned = pinnedSessionSet.has(s.session_id);
               const needsReply = s.status === "waiting_agent";
               return (
-                <button
+                <div
                   key={s.session_id}
-                  type="button"
-                  onClick={() => setSelectedId(s.session_id)}
-                  className={`w-full text-left rounded-xl border p-3 transition ${isSelected ? "border-slate-900 ring-1 ring-slate-900 bg-white" : needsReply ? "border-rose-300 bg-rose-50/80 hover:bg-rose-50" : "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"}`}
+                  className={`rounded-xl border p-3 transition ${
+                    isSelected
+                      ? "border-slate-900 ring-1 ring-slate-900 bg-white"
+                      : needsReply
+                      ? "border-rose-300 bg-rose-50/80 hover:bg-rose-50"
+                      : "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-bold text-slate-900">
-                      {s.customer_name || "Visitor"}
-                    </p>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${needsReply ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-emerald-100 text-emerald-700 border-emerald-200"}`}>
-                      {needsReply ? "Needs Reply" : s.status || "Replied"}
-                    </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(s.session_id)}
+                    className="w-full text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {isPinned ? "📌 " : ""}
+                        {s.customer_name || "Visitor"}
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
+                          needsReply
+                            ? "bg-rose-100 text-rose-700 border-rose-200"
+                            : "bg-emerald-100 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {needsReply ? "Needs Reply" : s.status || "Replied"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
+                    <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
+                  </button>
+
+                  <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-black/5 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => togglePinSession(s.session_id)}
+                      className="rounded px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-black/5"
+                    >
+                      {isPinned ? "Unpin" : "Pin"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteSession(s.session_id)}
+                      className="rounded px-2 py-0.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-100"
+                    >
+                      Delete
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-500">{s.customer_phone || "No phone"}</p>
-                  <p className="mt-1 truncate text-xs text-slate-700">{s.last_message || ""}</p>
-                </button>
+                </div>
               );
             })}
           </div>
         </div>
 
         <div className="flex min-h-[540px] flex-col rounded-xl border border-slate-200 bg-white md:col-span-2">
+          {pinnedMessages.length > 0 ? (
+            <div className="border-b border-amber-200 bg-amber-50/90 px-4 py-2">
+              <p className="mb-1 text-[11px] font-bold text-amber-900">
+                📌 Pinned Messages ({pinnedMessages.length})
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {pinnedMessages.map(({ m, key }) => {
+                  const { cleanText, src } = extractImageSrc(m.text || "");
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => togglePinMessage(key)}
+                      className="max-w-full truncate rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] text-slate-800 hover:bg-amber-100"
+                      title="Click to unpin"
+                    >
+                      {cleanText || (src ? "[Image]" : "")} ✕
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
-            {loadingMsgs && messages.length === 0 ? (
+            {loadingMsgs && visibleMessages.length === 0 ? (
               <p className="text-xs text-slate-400">Loading messages...</p>
-            ) : messages.length === 0 ? (
+            ) : visibleMessages.length === 0 ? (
               <p className="text-xs text-slate-400">No messages in this chat yet.</p>
             ) : (
-              messages.map((m, idx) => {
+              visibleMessages.map(({ m, key }) => {
                 const isAgent = m.sender === "agent";
+                const isPinned = pinnedMsgSet.has(key);
                 const { src, cleanText } = extractImageSrc(m.text || "");
                 return (
                   <div
-                    key={String(m.id ?? idx)}
-                    className={`flex flex-col ${isAgent ? "items-end" : "items-start"}`}
+                    key={key}
+                    className={`group flex flex-col ${isAgent ? "items-end" : "items-start"}`}
                   >
-                    <span className="mb-0.5 text-[11px] text-slate-400">{m.sender}</span>
+                    <div className="mb-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+                      <span>{m.sender}</span>
+                      {isPinned ? <span className="text-amber-600 font-semibold">Pinned</span> : null}
+                      <button
+                        type="button"
+                        onClick={() => togglePinMessage(key)}
+                        className="opacity-70 hover:opacity-100 hover:text-slate-700"
+                      >
+                        {isPinned ? "Unpin" : "Pin"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteMessage(key, m)}
+                        className="opacity-70 hover:opacity-100 text-rose-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
                     <div
                       className={`max-w-[75%] space-y-2 rounded-2xl px-3.5 py-2 text-sm ${
                         isAgent
                           ? "bg-orange-500 text-white"
                           : "bg-slate-900 text-white"
-                      }`}
+                      } ${isPinned ? "ring-2 ring-amber-400" : ""}`}
                     >
                       {src ? (
                         <img
