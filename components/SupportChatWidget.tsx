@@ -32,11 +32,6 @@ const QUICK_REPLIES = [
 
 const INITIAL_MESSAGES: WidgetMsg[] = [
   {
-    id: "agent-connected",
-    sender: "agent",
-    text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
-  },
-  {
     id: "welcome-msg",
     sender: "agent",
     text: "আসসালামু আলাইকুম! মরিয়ম কম্পিউটার সাপোর্টে আপনাকে স্বাগতম। কীভাবে সাহায্য করতে পারি?",
