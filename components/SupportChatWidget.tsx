@@ -23,13 +23,6 @@ const AVATAR_SRC = "/live-chat-badge.png";
 const BUBBLE_SIZE = 96;
 const EDGE_MARGIN = 16;
 
-const QUICK_REPLIES = [
-  { label: "সাপোর্ট প্রশ্ন", icon: "cart" },
-  { label: "সাপোর্ট প্রশ্ন", icon: "truck" },
-  { label: "সাপোর্ট প্রশ্ন", icon: "shield" },
-  { label: "সাপোর্ট প্রশ্ন", icon: "gear" },
-] as const;
-
 const INITIAL_MESSAGES: WidgetMsg[] = [
   {
     id: "welcome-msg",
@@ -114,43 +107,6 @@ function compressImageFile(file: File): Promise<string> {
   });
 }
 
-function QuickIcon({ kind }: { kind: "cart" | "truck" | "shield" | "gear" }) {
-  if (kind === "cart") {
-    return (
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-orange-500 text-white">
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM7.2 14h9.9c.8 0 1.5-.4 1.8-1.1L22 6H6.2L5.3 4H2v2h2l3.6 7.6-1.3 2.4c-.2.3-.3.7-.3 1 0 1.1.9 2 2 2h12v-2H7.4l1.1-2z" />
-        </svg>
-      </span>
-    );
-  }
-  if (kind === "truck") {
-    return (
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-orange-500 text-white">
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.7 1.3 3 3 3s3-1.3 3-3h6c0 1.7 1.3 3 3 3s3-1.3 3-3h2v-5l-3-4zM6 18.5c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5zm12 0c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5zM17 12V9.5h2.2l1.3 2.5H17z" />
-        </svg>
-      </span>
-    );
-  }
-  if (kind === "shield") {
-    return (
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2L4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3zm-1 14l-3.5-3.5 1.4-1.4L11 13.2l4.6-4.6 1.4 1.4L11 16z" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
-      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M19.1 12.9c.1-.3.1-.6.1-.9s0-.6-.1-.9l2.1-1.6c.2-.2.2-.4.1-.7l-2-3.5c-.1-.2-.4-.3-.6-.2l-2.5 1c-.5-.4-1.1-.7-1.7-1l-.4-2.6c0-.2-.3-.4-.5-.4h-4c-.3 0-.5.2-.5.4l-.4 2.6c-.6.2-1.2.6-1.7 1l-2.5-1c-.2-.1-.5 0-.6.2l-2 3.5c-.1.2-.1.5.1.7l2.1 1.6c-.1.3-.1.6-.1.9s0 .6.1.9L2.7 14.5c-.2.2-.2.4-.1.7l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6c.6-.2 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5c.1-.2.1-.5-.1-.7l-2.1-1.6zM12 15.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z" />
-      </svg>
-    </span>
-  );
-}
-
 export default function SupportChatWidget() {
   const [open, setOpen] = useState(false);
   const [unreadReplyCount, setUnreadReplyCount] = useState(0);
@@ -160,7 +116,6 @@ export default function SupportChatWidget() {
   const [sessionId, setSessionId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [profileSaved, setProfileSaved] = useState(false);
   const [input, setInput] = useState("");
   const [imageData, setImageData] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
@@ -200,7 +155,6 @@ export default function SupportChatWidget() {
         const parsed = JSON.parse(raw) as { name?: string; phone?: string };
         if (parsed.name) setName(parsed.name);
         if (parsed.phone) setPhone(parsed.phone);
-        if (parsed.name || parsed.phone) setProfileSaved(true);
       }
     } catch {
       // ignore storage errors
@@ -352,11 +306,16 @@ export default function SupportChatWidget() {
         void fetch("/api/support-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "seen", session_id: sessionId, actor: "customer", seen_at: new Date().toISOString() }),
+          body: JSON.stringify({
+            action: "seen",
+            session_id: sessionId,
+            actor: "customer",
+            seen_at: new Date().toISOString(),
+          }),
         }).catch(() => {});
       }
     }
-  }, [messages, open, minimized]);
+  }, [messages, open, minimized, sessionId]);
 
   function saveProfile(nextName: string, nextPhone: string) {
     try {
@@ -364,7 +323,6 @@ export default function SupportChatWidget() {
         PROFILE_KEY,
         JSON.stringify({ name: nextName.trim(), phone: nextPhone.trim() })
       );
-      if (nextName.trim() || nextPhone.trim()) setProfileSaved(true);
     } catch {
       // ignore storage errors
     }
@@ -544,18 +502,10 @@ export default function SupportChatWidget() {
 
       {!minimized ? (
         <>
-                className="font-semibold text-orange-600 hover:underline"
-              >
-                Edit
-              </button>
-            </div>
-          )}
-
           <div className="flex h-[430px] flex-col gap-3.5 overflow-y-auto px-4 py-4">
             {messages.map((m, idx) => {
               const isCustomer = m.sender === "customer";
               const isFirstAgent = m.id === "agent-connected";
-              const isWelcome = m.id === "welcome-msg";
               const timeLabel = formatTime(m.created_at) || "";
               const { src, cleanText } = extractImageSrc(m.text || "");
 
@@ -692,14 +642,24 @@ export default function SupportChatWidget() {
                     void fetch("/api/support-chat", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "typing", session_id: sessionId, actor: "customer", is_typing: val.trim().length > 0 }),
+                      body: JSON.stringify({
+                        action: "typing",
+                        session_id: sessionId,
+                        actor: "customer",
+                        is_typing: val.trim().length > 0,
+                      }),
                     }).catch(() => {});
                     if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
                     typingTimerRef.current = window.setTimeout(() => {
                       void fetch("/api/support-chat", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ action: "typing", session_id: sessionId, actor: "customer", is_typing: false }),
+                        body: JSON.stringify({
+                          action: "typing",
+                          session_id: sessionId,
+                          actor: "customer",
+                          is_typing: false,
+                        }),
                       }).catch(() => {});
                     }, 2000);
                   }
