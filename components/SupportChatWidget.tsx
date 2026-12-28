@@ -669,6 +669,8 @@ export default function SupportChatWidget() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                />
+            </div>
 
             <button
               type="submit"
