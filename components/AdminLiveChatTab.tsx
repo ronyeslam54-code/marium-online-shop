@@ -114,6 +114,9 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [customerTyping, setCustomerTyping] = useState(false);
+  const [customerSeenAt, setCustomerSeenAt] = useState<string>("");
+  const adminTypingTimerRef = useRef<number | null>(null);
 
   const [pinnedSessionIds, setPinnedSessionIds] = useState<string[]>(() =>
     readIdSet(STORAGE_KEYS.pinnedSessions)
@@ -297,6 +300,13 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
         { cache: "no-store" }
       );
       const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const meta = data.meta || data.session || {};
+        if (selectedRef.current === sid) {
+          setCustomerTyping(Boolean(meta.customer_typing));
+          if (meta.customer_seen_at) setCustomerSeenAt(String(meta.customer_seen_at));
+        }
+      }
       if (res.ok && Array.isArray(data.messages)) {
         if (selectedRef.current === sid) {
           setMessages(data.messages);
@@ -321,6 +331,11 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   useEffect(() => {
     if (selectedId) {
       void loadMessages(selectedId, true);
+      void fetch("/api/support-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "seen", session_id: selectedId, actor: "agent", seen_at: new Date().toISOString() }),
+      }).catch(() => {});
     } else {
       setMessages([]);
     }
@@ -566,6 +581,12 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             )}
           </div>
 
+          {(customerTyping || customerSeenAt) ? (
+            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] text-slate-500">
+              <span>{customerTyping ? "Customer is typing..." : ""}</span>
+              <span>{customerSeenAt ? "Seen by customer" : ""}</span>
+            </div>
+          ) : null}
           {errorMsg ? (
             <p className="px-4 pb-1 text-xs font-semibold text-rose-600">{errorMsg}</p>
           ) : null}
@@ -610,7 +631,25 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             <input
               type="text"
               value={reply}
-              onChange={(e) => setReply(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setReply(val);
+                if (selectedId) {
+                  void fetch("/api/support-chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "typing", session_id: selectedId, actor: "agent", is_typing: val.trim().length > 0 }),
+                  }).catch(() => {});
+                  if (adminTypingTimerRef.current) window.clearTimeout(adminTypingTimerRef.current);
+                  adminTypingTimerRef.current = window.setTimeout(() => {
+                    void fetch("/api/support-chat", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "typing", session_id: selectedId, actor: "agent", is_typing: false }),
+                    }).catch(() => {});
+                  }, 2000);
+                }
+              }}
               placeholder="Live বা delayed রিপ্লাই লিখুন..."
               className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
             />

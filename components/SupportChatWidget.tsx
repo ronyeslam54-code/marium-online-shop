@@ -167,6 +167,9 @@ export default function SupportChatWidget() {
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<WidgetMsg[]>(INITIAL_MESSAGES);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [agentTyping, setAgentTyping] = useState(false);
+  const [agentSeenAt, setAgentSeenAt] = useState<string>("");
+  const typingTimerRef = useRef<number | null>(null);
 
   const [pos, setPos] = useState<BubblePos>({ x: 0, y: 0, side: "right" });
   const [dragging, setDragging] = useState(false);
@@ -290,6 +293,11 @@ export default function SupportChatWidget() {
         { cache: "no-store" }
       );
       const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const meta = data.meta || data.session || {};
+        setAgentTyping(Boolean(meta.agent_typing));
+        if (meta.agent_seen_at) setAgentSeenAt(String(meta.agent_seen_at));
+      }
       if (res.ok && Array.isArray(data.messages) && data.messages.length > 0) {
         setMessages([...INITIAL_MESSAGES, ...data.messages]);
         try {
@@ -340,6 +348,13 @@ export default function SupportChatWidget() {
   useEffect(() => {
     if (open && !minimized) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      if (sessionId) {
+        void fetch("/api/support-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "seen", session_id: sessionId, actor: "customer", seen_at: new Date().toISOString() }),
+        }).catch(() => {});
+      }
     }
   }, [messages, open, minimized]);
 
@@ -599,6 +614,17 @@ export default function SupportChatWidget() {
                 </div>
               );
             })}
+            {agentTyping ? (
+              <div className="flex items-center gap-2 text-[11px] font-medium text-orange-700">
+                <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-orange-500" />
+                MCT Support is typing...
+              </div>
+            ) : null}
+            {agentSeenAt ? (
+              <div className="text-right text-[10px] text-slate-400">
+                Seen by agent · {formatTime(agentSeenAt)}
+              </div>
+            ) : null}
             <div ref={bottomRef} />
           </div>
 
@@ -659,7 +685,25 @@ export default function SupportChatWidget() {
               <input
                 type="text"
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setInput(val);
+                  if (sessionId) {
+                    void fetch("/api/support-chat", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "typing", session_id: sessionId, actor: "customer", is_typing: val.trim().length > 0 }),
+                    }).catch(() => {});
+                    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+                    typingTimerRef.current = window.setTimeout(() => {
+                      void fetch("/api/support-chat", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "typing", session_id: sessionId, actor: "customer", is_typing: false }),
+                      }).catch(() => {});
+                    }, 2000);
+                  }
+                }}
                 placeholder="মেসেজ লিখুন..."
                 className="w-full flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 shadow-none outline-none ring-0 appearance-none focus:border-0 focus:bg-transparent focus:outline-none focus:ring-0"
                 style={{
