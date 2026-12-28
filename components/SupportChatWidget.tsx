@@ -1,6 +1,7 @@
 "use client";
 
 import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { playChatBeep, showChatNotification } from "@/lib/chatNotify";
 
 type WidgetMsg = {
   id?: string | number;
@@ -157,6 +158,9 @@ function QuickIcon({ kind }: { kind: "cart" | "truck" | "shield" | "gear" }) {
 
 export default function SupportChatWidget() {
   const [open, setOpen] = useState(false);
+  const [unreadReplyCount, setUnreadReplyCount] = useState(0);
+  const seenAgentMsgIdsRef = useRef<Set<string>>(new Set());
+  const initialLoadDoneRef = useRef(false);
   const [minimized, setMinimized] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [name, setName] = useState("");
@@ -292,6 +296,25 @@ export default function SupportChatWidget() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(data.messages) && data.messages.length > 0) {
         setMessages([...INITIAL_MESSAGES, ...data.messages]);
+      try {
+        const list = Array.isArray(data?.messages) ? data.messages : Array.isArray(data) ? data : [];
+        const agentMsgs = list.filter((x: { id?: string; sender?: string }) => x && x.sender === "agent");
+        if (!initialLoadDoneRef.current) {
+          agentMsgs.forEach((x: { id?: string }) => x.id && seenAgentMsgIdsRef.current.add(String(x.id)));
+          initialLoadDoneRef.current = true;
+        } else {
+          const fresh = agentMsgs.filter((x: { id?: string }) => x.id && !seenAgentMsgIdsRef.current.has(String(x.id)));
+          if (fresh.length > 0) {
+            fresh.forEach((x: { id?: string }) => seenAgentMsgIdsRef.current.add(String(x.id)));
+            playChatBeep();
+            if (!open) {
+              setUnreadReplyCount((c) => c + fresh.length);
+              const lastText = String((fresh[fresh.length - 1] as { message?: string; text?: string })?.message || (fresh[fresh.length - 1] as { text?: string })?.text || "New reply from support");
+              showChatNotification("Marium Computer Support", lastText, "mct-customer-chat");
+            }
+          }
+        }
+      } catch {}
       }
     }
 
@@ -475,6 +498,7 @@ export default function SupportChatWidget() {
             onClick={() => {
               setOpen(false);
               setMinimized(false);
+              setUnreadReplyCount(0);
             }}
             aria-label="Close Chat"
             className="px-3 py-1 hover:bg-white/15 rounded-r-md"

@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { playChatBeep, showChatNotification } from "@/lib/chatNotify";
 
 type ChatSession = {
   session_id: string;
@@ -86,9 +87,19 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const unreadCount = sessions.filter((s) => s.status === "waiting_agent").length;
+  const prevUnreadRef = useRef<number | null>(null);
 
   useEffect(() => {
     onUnreadChange?.(unreadCount);
+    if (prevUnreadRef.current !== null && unreadCount > prevUnreadRef.current) {
+      playChatBeep();
+      showChatNotification(
+        "Marium Computer - New Customer Chat",
+        `${unreadCount} session(s) waiting for agent reply`,
+        "mct-admin-chat"
+      );
+    }
+    prevUnreadRef.current = unreadCount;
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("mct-chat-unread", { detail: { count: unreadCount } })

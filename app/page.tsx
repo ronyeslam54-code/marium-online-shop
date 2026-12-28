@@ -96,6 +96,15 @@ export default function HomePage() {
     products.length > 0 ? products : DEMO_POPULAR_PRODUCTS;
   const activeSlide = heroSlides[slideIdx];
 
+  useEffect(() => {
+    if (!heroSlides || heroSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
+
   return (
     <>
       {/* 4 Feature Badges Strip */}
@@ -203,8 +212,7 @@ export default function HomePage() {
                 href="/category/all"
                 className="text-xs font-semibold text-[#0b57d0] hover:underline dark:text-sky-400"
               >
-                All Products â†’
-              </Link>
+                All Products &rarr; </Link>
             </div>
 
             {loading ? (

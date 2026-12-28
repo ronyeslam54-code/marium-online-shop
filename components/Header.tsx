@@ -177,28 +177,30 @@ export default function Header({ cartCount = 0 }: HeaderProps) {
               {c.label}
             </Link>
           ))}
-
-          {END_NAV.map((item) =>
-            item.external ? (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-white/95 hover:bg-white/15"
-              >
-                {item.label}
-              </Link>
-            )
-          )}
+            <div className="my-2 border-t border-slate-200 dark:border-slate-700" />
+            {END_NAV.map((item) =>
+              item.external ? (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setCatOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setCatOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-blue-50 hover:text-[#0b57d0] dark:hover:bg-slate-800"
+                >
+                  {item.label}
+                </Link>
+              )
+            )}
         </div>
       </nav>
 
