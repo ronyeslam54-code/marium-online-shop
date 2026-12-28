@@ -21,27 +21,33 @@ export function playChatBeep(): void {
 
   try {
     const now = ctx.currentTime;
-    // Messenger-style double "paking-paking" pop/chime
-    const notes = [
-      { start: 0, dur: 0.085, f1: 580, f2: 960, peak: 0.22 },
-      { start: 0.13, dur: 0.11, f1: 720, f2: 1240, peak: 0.25 },
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(2400, now);
+    filter.Q.setValueAtTime(1.2, now);
+    filter.connect(ctx.destination);
+
+    // Soft Messenger-like "paking-paking" double bubble pop
+    const pops = [
+      { start: 0.0, dur: 0.095, fStart: 520, fEnd: 880, peak: 0.16 },
+      { start: 0.12, dur: 0.115, fStart: 690, fEnd: 1120, peak: 0.19 },
     ];
 
-    for (const n of notes) {
+    for (const p of pops) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(n.f1, now + n.start);
-      osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.start + n.dur * 0.75);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(p.fStart, now + p.start);
+      osc.frequency.exponentialRampToValueAtTime(p.fEnd, now + p.start + p.dur * 0.65);
 
-      gain.gain.setValueAtTime(0.0001, now + n.start);
-      gain.gain.exponentialRampToValueAtTime(n.peak, now + n.start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+      gain.gain.setValueAtTime(0.0001, now + p.start);
+      gain.gain.linearRampToValueAtTime(p.peak, now + p.start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.start + p.dur);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + n.start);
-      osc.stop(now + n.start + n.dur + 0.02);
+      gain.connect(filter);
+      osc.start(now + p.start);
+      osc.stop(now + p.start + p.dur + 0.03);
     }
   } catch {
     // ignore autoplay/audio errors
