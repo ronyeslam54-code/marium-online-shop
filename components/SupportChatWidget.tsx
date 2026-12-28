@@ -449,7 +449,7 @@ export default function SupportChatWidget() {
           src={AVATAR_SRC}
           alt="MCT Live Chat"
           draggable={false}
-          className="h-full w-full object-contain drop-shadow-xl"
+          className="h-full w-full object-contain drop-shadow-xl rounded-full overflow-hidden"
         />
       </button>
     );
@@ -468,7 +468,7 @@ export default function SupportChatWidget() {
             <img
               src={AVATAR_SRC}
               alt="Agent Avatar"
-              className="h-12 w-12 rounded-full border-2 border-white object-cover object-top bg-white"
+              className="h-12 w-12 rounded-full border-2 border-white object-cover object-top bg-transparent rounded-full overflow-hidden"
             />
             <span
               title="Online"
@@ -511,14 +511,14 @@ export default function SupportChatWidget() {
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setName(e.target.value)}
                 placeholder="আপনার নাম / মোবাইল"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
               <input
                 type="text"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setPhone(e.target.value)}
                 placeholder="আপনার নাম / মোবাইল"
                 className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500"
               />
@@ -573,7 +573,7 @@ export default function SupportChatWidget() {
                     <img
                       src={AVATAR_SRC}
                       alt="Agent"
-                      className="mt-0.5 h-10 w-10 shrink-0 rounded-full border border-orange-200 object-cover object-top bg-white shadow-sm"
+                      className="mt-0.5 h-10 w-10 shrink-0 rounded-full border border-orange-200 object-cover object-top bg-transparent shadow-sm rounded-full overflow-hidden"
                     />
                     <div className="min-w-0">
                       <div
@@ -668,7 +668,7 @@ export default function SupportChatWidget() {
               <input
                 type="text"
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) = className="!border-0 !bg-transparent !shadow-none !outline-none !ring-0 appearance-none focus:!border-0 focus:!outline-none focus:!ring-0" style={{ border: "none", outline: "none", boxShadow: "none", background: "transparent" }}> setInput(e.target.value)}
                 />
             </div>
 

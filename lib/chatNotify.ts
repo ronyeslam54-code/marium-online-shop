@@ -15,40 +15,55 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+function triggerPop(ctx: AudioContext, startTime: number, baseFreq: number, peakGain: number) {
+  const osc = ctx.createOscillator();
+  const overtone = ctx.createOscillator();
+  const oscGain = ctx.createGain();
+  const overGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(baseFreq * 1.4, startTime);
+  filter.Q.setValueAtTime(2.6, startTime);
+
+  // Classic Messenger bubble pop: quick upward snap then crisp downward drop
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(baseFreq * 0.72, startTime);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.55, startTime + 0.012);
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, startTime + 0.068);
+
+  overtone.type = "triangle";
+  overtone.frequency.setValueAtTime(baseFreq * 1.9, startTime);
+  overtone.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, startTime + 0.045);
+
+  oscGain.gain.setValueAtTime(0.0001, startTime);
+  oscGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.006);
+  oscGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.075);
+
+  overGain.gain.setValueAtTime(0.0001, startTime);
+  overGain.gain.linearRampToValueAtTime(peakGain * 0.35, startTime + 0.004);
+  overGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.048);
+
+  osc.connect(oscGain);
+  overtone.connect(overGain);
+  oscGain.connect(filter);
+  overGain.connect(filter);
+  filter.connect(ctx.destination);
+
+  osc.start(startTime);
+  overtone.start(startTime);
+  osc.stop(startTime + 0.085);
+  overtone.stop(startTime + 0.055);
+}
+
 export function playChatBeep(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
 
   try {
     const now = ctx.currentTime;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(2400, now);
-    filter.Q.setValueAtTime(1.2, now);
-    filter.connect(ctx.destination);
-
-    // Soft Messenger-like "paking-paking" double bubble pop
-    const pops = [
-      { start: 0.0, dur: 0.095, fStart: 520, fEnd: 880, peak: 0.16 },
-      { start: 0.12, dur: 0.115, fStart: 690, fEnd: 1120, peak: 0.19 },
-    ];
-
-    for (const p of pops) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(p.fStart, now + p.start);
-      osc.frequency.exponentialRampToValueAtTime(p.fEnd, now + p.start + p.dur * 0.65);
-
-      gain.gain.setValueAtTime(0.0001, now + p.start);
-      gain.gain.linearRampToValueAtTime(p.peak, now + p.start + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.start + p.dur);
-
-      osc.connect(gain);
-      gain.connect(filter);
-      osc.start(now + p.start);
-      osc.stop(now + p.start + p.dur + 0.03);
-    }
+    triggerPop(ctx, now, 760, 0.34);
+    triggerPop(ctx, now + 0.135, 920, 0.38);
   } catch {
     // ignore autoplay/audio errors
   }
