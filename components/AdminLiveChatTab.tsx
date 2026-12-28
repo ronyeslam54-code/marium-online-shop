@@ -425,7 +425,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mx-auto w-full max-w-[1440px] items-stretch gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:h-[calc(100vh-220px)] lg:min-h-[540px] lg:max-h-[780px]">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
@@ -440,7 +440,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             </button>
           </div>
 
-          <div className="space-y-2 max-h-[520px] overflow-y-auto">
+          <div className="space-y-2 max-h-[520px] overflow-y-auto min-h-0 flex-1 overflow-y-auto">
             {visibleSessions.map((s) => {
               const isSelected = s.session_id === selectedId;
               const isPinned = pinnedSessionSet.has(s.session_id);
@@ -527,7 +527,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
             </div>
           ) : null}
 
-          <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+          <div className="flex-1 space-y-2.5 overflow-y-auto p-4 min-h-0 flex-1 overflow-y-auto">
             {loadingMsgs && visibleMessages.length === 0 ? (
               <p className="text-xs text-slate-400">Loading messages...</p>
             ) : visibleMessages.length === 0 ? (
@@ -572,7 +572,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
                           src={src}
                           alt="Attachment"
                           onClick={() => setPreviewImg(src)}
-                          className="max-h-60 cursor-pointer rounded-lg object-contain bg-white/10"
+                          className="cursor-pointer rounded-lg object-contain bg-white/10 max-h-60 max-w-xs"
                         />
                       ) : null}
                       {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
