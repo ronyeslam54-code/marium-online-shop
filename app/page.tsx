@@ -172,7 +172,11 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-4">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left Vertical Promo Banner */}
-          <div className="flex flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[#081f5c] via-[#0d3b96] to-[#081f5c] p-5 text-white shadow-sm dark:border dark:border-slate-800 dark:from-[#061124] dark:via-[#0b2545] dark:to-[#061124] lg:col-span-3">
+          <Link
+            href="/category/desktop-pc-laptops"
+            aria-label="Explore Tested Desktop & Parts at Marium Computer & Technology"
+            className="group flex flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[#081f5c] via-[#0d3b96] to-[#081f5c] p-5 text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-2 hover:ring-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400 dark:border dark:border-slate-800 dark:from-[#061124] dark:via-[#0b2545] dark:to-[#061124] dark:hover:ring-sky-400/70 lg:col-span-3"
+          >
             <div>
               <span className="inline-block rounded bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-950 dark:bg-[#00a8e8]">
                 Best Computer
@@ -185,19 +189,27 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="my-6 flex h-44 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-center">
+            <div className="my-6 flex h-44 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 text-center transition group-hover:border-amber-300/50 group-hover:bg-white/10">
               <div>
-                <p className="text-3xl"></p>
-                <p className="mt-2 text-xs font-semibold text-blue-100">
+                <p className="text-sm font-bold text-white">
                   Tested Desktop &amp; Parts
                 </p>
+                <p className="mt-1.5 text-[11px] font-medium text-blue-100/90">
+                  Stress-tested before delivery
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-amber-400/95 px-3 py-1 text-[11px] font-extrabold text-slate-950 transition group-hover:bg-amber-300 dark:bg-[#00a8e8] dark:text-slate-950">
+                  Shop Now <span aria-hidden="true">&rarr;</span>
+                </span>
               </div>
             </div>
 
-            <div className="border-t border-white/15 pt-3 text-center text-xs font-semibold text-blue-100">
-              Marium Computer &amp; Technology
+            <div className="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] font-semibold text-blue-100">
+              <span>Marium Computer &amp; Technology</span>
+              <span className="text-amber-300 transition group-hover:translate-x-0.5 dark:text-sky-300">
+                &rarr;
+              </span>
             </div>
-          </div>
+          </Link>
 
           {/* Center: Our Popular Products */}
           <div className="lg:col-span-6">
