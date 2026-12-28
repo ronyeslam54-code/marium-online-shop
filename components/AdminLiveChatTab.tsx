@@ -425,7 +425,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mx-auto w-full max-w-[1440px] items-stretch gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:h-[calc(100vh-220px)] lg:min-h-[540px] lg:max-h-[780px]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mx-auto w-full max-w-[1260px] xl:[zoom:0.9] items-stretch gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:h-[calc(100vh-250px)] lg:min-h-[480px] lg:max-h-[680px]">
         <div className="rounded-xl border border-slate-200 bg-white p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">
@@ -572,7 +572,7 @@ export default function AdminLiveChatTab({ onUnreadChange }: Props) {
                           src={src}
                           alt="Attachment"
                           onClick={() => setPreviewImg(src)}
-                          className="cursor-pointer rounded-lg object-contain bg-white/10 max-h-60 max-w-xs"
+                          className="cursor-pointer rounded-lg object-contain bg-white/10 max-h-48 max-w-[260px]"
                         />
                       ) : null}
                       {cleanText ? <p className="whitespace-pre-line">{cleanText}</p> : null}
