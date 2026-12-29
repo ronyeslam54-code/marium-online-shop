@@ -75,6 +75,7 @@ const CATEGORIES = [
   "Full PC Build",
   "Laptop",
   "Accessories",
+  "Combo Package",
 ];
 
 const CONDITIONS = ["Used", "New", "Reconditioned"];
