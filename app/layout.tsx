@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import SupportChatMount from "@/components/SupportChatMount";
 import type { Metadata } from "next";
 import "./globals.css";
@@ -26,6 +27,7 @@ export default function RootLayout({
           <Footer />
         </ThemeProvider>
         <SupportChatMount />
+        <Analytics />
       </body>
     </html>
   );
