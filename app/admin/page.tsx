@@ -838,6 +838,13 @@ export default function AdminPage() {
                   <h2 className="text-base font-extrabold text-[#f97316]">
                     {editingId !== null ? "Edit Product" : "Add New Product"}
                   </h2>
+            <div className="my-4 rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">AI Listing Agent (Auto-Fill & Review)</h3>
+                <span className="text-xs text-slate-500">Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে</span>
+              </div>
+              <AiListingAgent onSubmitListing={async (data) => { await saveProductListingToSupabase(data); }} />
+            </div>
                   {editingId !== null && (
                     <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-[#f97316]">
                       Editing #{editingId} (Stock: {editingMeta.stock_qty})
