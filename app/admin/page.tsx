@@ -5,6 +5,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import AdminLiveChatTab from "@/components/AdminLiveChatTab";
 import AdminReviewsTab from "@/components/AdminReviewsTab";
+import AiListingAgent from "@/components/admin/AiListingAgent";
+import { saveProductListingToSupabase } from "@/components/admin/saveProductListing";
 
 const ADMIN_PIN = "1234";
 
@@ -1067,6 +1069,24 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {activeTab === "listing" && (
+          <div className="mt-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-slate-900">
+                AI Listing Agent (Auto-Fill & Review)
+              </h2>
+              <span className="text-xs text-slate-500">
+                Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে
+              </span>
+            </div>
+            <AiListingAgent
+              onSubmitListing={async (data) => {
+                await saveProductListingToSupabase(data);
+              }}
+            />
           </div>
         )}
 
