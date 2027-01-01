@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 
 export type ProductListingPayload = {
-  mode: "ai" | "manual";
+  mode: "manual" | "ai";
   name: string;
   category: string;
   regularPrice: string;
@@ -37,7 +37,7 @@ const CATEGORIES = [
 
 const INITIAL_FORM = {
   name: "",
-  category: "Desktop PC",
+  category: "Processor",
   regularPrice: "",
   offerPrice: "",
   condition: "Used",
@@ -58,32 +58,33 @@ export default function AiProductListingUI({
 }: {
   onSaveProduct?: (data: ProductListingPayload) => Promise<void> | void;
 }) {
-  const [viewMode, setViewMode] = useState<"ai" | "manual">("ai");
-  const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<"manual" | "ai">("manual");
   const [form, setForm] = useState(INITIAL_FORM);
+  const [aiPrompt, setAiPrompt] = useState("");
   const [loadingAi, setLoadingAi] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [showOverviewModal, setShowOverviewModal] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const setField = (key: keyof typeof INITIAL_FORM, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleAutoFill = async () => {
-    if (!prompt.trim()) {
-      setErrorMsg("আগে প্রোডাক্টের নাম বা স্পেসিফিকেশন লিখুন।");
+    if (!aiPrompt.trim()) {
+      setError("আগে প্রোডাক্টের নাম বা স্পেসিফিকেশন লিখুন।");
       return;
     }
     setLoadingAi(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
+    setError(null);
+    setNotice(null);
 
     try {
       const res = await fetch("/api/ai-listing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt: aiPrompt }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -92,17 +93,28 @@ export default function AiProductListingUI({
 
       const d = data?.data ?? data ?? {};
       const processor = d.processor ?? d.cpu ?? "";
+      const motherboard = d.motherboard ?? "";
       const ram = d.ram ?? "";
       const storage = d.storage ?? d.ssd ?? "";
       const monitor = d.monitor ?? "";
-      const motherboard = d.motherboard ?? "";
       const coolingFan = d.cooling_fan ?? d.cooler ?? "";
       const powerSupply = d.power_supply ?? d.psu ?? "";
       const casing = d.casing ?? d.case ?? "";
-      const shortDesc =
+      const builtSpecs =
         d.short_description ??
         d.description ??
-        [processor, ram, storage, motherboard, monitor].filter(Boolean).join(", ");
+        [
+          processor && `Processor: ${processor}`,
+          motherboard && `Motherboard: ${motherboard}`,
+          ram && `RAM: ${ram}`,
+          storage && `Storage: ${storage}`,
+          monitor && `Monitor: ${monitor}`,
+          casing && `Casing: ${casing}`,
+          powerSupply && `Power Supply: ${powerSupply}`,
+          coolingFan && `Cooling Fan: ${coolingFan}`,
+        ]
+          .filter(Boolean)
+          .join("\n");
 
       setForm((prev) => ({
         ...prev,
@@ -119,441 +131,393 @@ export default function AiProductListingUI({
         condition: d.condition || prev.condition,
         warranty: d.warranty || prev.warranty,
         processor: processor || prev.processor,
+        motherboard: motherboard || prev.motherboard,
         ram: ram || prev.ram,
         storage: storage || prev.storage,
         monitor: monitor || prev.monitor,
-        motherboard: motherboard || prev.motherboard,
         coolingFan: coolingFan || prev.coolingFan,
         powerSupply: powerSupply || prev.powerSupply,
         casing: casing || prev.casing,
-        description: shortDesc || prev.description,
+        description: builtSpecs || prev.description,
       }));
 
-      setStatusMsg("All fields are filled automatically!");
+      setNotice("AI Auto-Fill সম্পন্ন হয়েছে। Overview চেক করে Publish করুন।");
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Auto-Fill ব্যর্থ হয়েছে।");
+      setError(err instanceof Error ? err.message : "Auto-Fill ব্যর্থ হয়েছে।");
     } finally {
       setLoadingAi(false);
     }
   };
 
-  const handleClear = () => {
-    setForm(INITIAL_FORM);
-    setPrompt("");
-    setStatusMsg(null);
-    setErrorMsg(null);
-  };
-
-  const handleSubmit = async () => {
-    const combinedDesc =
-      form.description ||
-      [
-        form.processor && `Processor: ${form.processor}`,
-        form.motherboard && `Motherboard: ${form.motherboard}`,
-        form.ram && `RAM: ${form.ram}`,
-        form.coolingFan && `Cooling Fan: ${form.coolingFan}`,
-        form.storage && `Storage: ${form.storage}`,
-        form.powerSupply && `Power Supply: ${form.powerSupply}`,
-        form.monitor && `Monitor: ${form.monitor}`,
-        form.casing && `Casing: ${form.casing}`,
-      ]
-        .filter(Boolean)
-        .join("\n");
-
+  const openOverview = () => {
     if (!form.name.trim()) {
-      setErrorMsg("Product Title / Name আবশ্যক।");
+      setError("Product Name আবশ্যক।");
       return;
     }
+    setError(null);
+    setShowOverviewModal(true);
+  };
 
-    setSaving(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
+  const handlePublish = async () => {
+    setPublishing(true);
+    setError(null);
+    setNotice(null);
 
     try {
+      const payload: ProductListingPayload = {
+        mode,
+        ...form,
+        ...(mode === "ai" ? { aiPrompt } : {}),
+      };
       if (onSaveProduct) {
-        await onSaveProduct({
-          mode: viewMode,
-          ...form,
-          description: combinedDesc,
-          ...(viewMode === "ai" ? { aiPrompt: prompt } : {}),
-        });
+        await onSaveProduct(payload);
       }
-      setStatusMsg("Product submitted successfully.");
+      setShowOverviewModal(false);
+      setNotice("প্রোডাক্ট সফলভাবে Publish হয়েছে।");
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Submit করতে সমস্যা হয়েছে।");
+      setError(err instanceof Error ? err.message : "Publish করতে সমস্যা হয়েছে।");
     } finally {
-      setSaving(false);
+      setPublishing(false);
     }
   };
 
-  const previewBadges = useMemo(() => {
+  const handleClear = () => {
+    setForm(INITIAL_FORM);
+    setAiPrompt("");
+    setNotice(null);
+    setError(null);
+  };
+
+  const specChips = useMemo(() => {
     return [form.processor, form.ram, form.storage, form.monitor]
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 4);
   }, [form.processor, form.ram, form.storage, form.monitor]);
 
-  if (viewMode === "manual") {
-    return (
-      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start">
-          <div className="flex shrink-0 gap-2 md:w-28 md:flex-col">
-            <button
-              type="button"
-              onClick={() => setViewMode("manual")}
-              className="rounded-lg bg-[#f97316] px-3 py-3 text-center text-xs font-semibold text-white shadow-sm"
-            >
-              Manual Listing
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("ai")}
-              className="rounded-lg bg-slate-100 px-3 py-3 text-center text-xs font-semibold text-slate-700 hover:bg-slate-200"
-            >
-              AI Listing
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-bold text-[#f97316]">Add New Product</h2>
-
-            {statusMsg && (
-              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
-                {statusMsg}
-              </p>
-            )}
-            {errorMsg && (
-              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">
-                {errorMsg}
-              </p>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Product Name *
-                </label>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setField("name", e.target.value)}
-                  placeholder="Intel Core i5 2nd Gen Processor"
-                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Category *
-                </label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setField("category", e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Regular Price (৳) *
-                </label>
-                <input
-                  type="text"
-                  value={form.regularPrice}
-                  onChange={(e) => setField("regularPrice", e.target.value)}
-                  placeholder="4500"
-                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Special / Offer Price (৳)
-                </label>
-                <input
-                  type="text"
-                  value={form.offerPrice}
-                  onChange={(e) => setField("offerPrice", e.target.value)}
-                  placeholder="4200 (Optional)"
-                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Condition *
-                </label>
-                <select
-                  value={form.condition}
-                  onChange={(e) => setField("condition", e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                >
-                  <option value="Used">Used</option>
-                  <option value="New">New</option>
-                  <option value="Refurbished">Refurbished</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Warranty (Manual)
-                </label>
-                <input
-                  type="text"
-                  value={form.warranty}
-                  onChange={(e) => setField("warranty", e.target.value)}
-                  placeholder="e.g. 15 Days / 1 Month Replacement"
-                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Product Description / Specifications
-              </label>
-              <textarea
-                rows={4}
-                value={form.description}
-                onChange={(e) => setField("description", e.target.value)}
-                placeholder="Intel Core i5 2nd Gen, 4 Cores, 4 Threads, LGA 1155..."
-                className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
-              />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={saving}
-                className="rounded-lg bg-[#f97316] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#ea580c] disabled:opacity-60"
-              >
-                {saving ? "Saving..." : "Save Product"}
-              </button>
-              <button
-                type="button"
-                onClick={handleClear}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Clear Form
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6">
-      {/* Header (matches reference screenshot 2) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-lg font-bold text-white shadow-sm">
-            ✦
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">AI Product Listing</h1>
-            <p className="text-sm text-slate-500">
-              Just give the product details, and let AI fill everything automatically!
-            </p>
-          </div>
+    <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:px-6">
+      {/* Top Switch Bar (replaces left sidebar switches) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-5">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
+            <span>Manual Listing</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mode === "manual"}
+              onClick={() => setMode("manual")}
+              className={`relative h-6 w-11 rounded-full transition ${
+                mode === "manual" ? "bg-[#f97316]" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                  mode === "manual" ? "left-5" : "left-0.5"
+                }`}
+              />
+            </button>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
+            <span>AI Listing</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mode === "ai"}
+              onClick={() => setMode("ai")}
+              className={`relative h-6 w-11 rounded-full transition ${
+                mode === "ai" ? "bg-indigo-600" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                  mode === "ai" ? "left-5" : "left-0.5"
+                }`}
+              />
+            </button>
+          </label>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
-          <span>⚡ Smart</span>
-          <span>•</span>
-          <span>Fast</span>
-          <span>•</span>
-          <span>Accurate</span>
-        </div>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          Active: {mode === "ai" ? "AI Listing" : "Manual Listing"}
+        </span>
       </div>
 
-      {/* Blue/Indigo Prompt Banner */}
-      <div className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 px-5 py-3.5 text-white">
-          <div>
-            <div className="flex items-center gap-2 text-base font-semibold">
-              <span>🪄</span>
-              <span>Enter Product Details</span>
+      {/* Main Card */}
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            className={`text-lg font-bold ${
+              mode === "ai" ? "text-indigo-700" : "text-[#f97316]"
+            }`}
+          >
+            {mode === "ai" ? "AI Product Listing" : "Add New Product"}
+          </h2>
+          {mode === "ai" && (
+            <span className="text-xs font-medium text-indigo-600">
+              Smart • Fast • Accurate
+            </span>
+          )}
+        </div>
+
+        {/* AI Prompt Box (only when AI Listing switch is ON) */}
+        {mode === "ai" && (
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-slate-800">
+                Enter Product Details
+              </p>
+              <button
+                type="button"
+                onClick={handleAutoFill}
+                disabled={loadingAi}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {loadingAi ? "Filling..." : "Auto Fill with AI"}
+              </button>
             </div>
-            <p className="text-xs text-blue-100">
-              Write product name, specs, or any details in the box below...
-            </p>
+            <div className="relative">
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder='Example: Intel i5 6th Gen, 8GB DDR4, 128GB SSD, 19" Monitor, Gaming PC...'
+                className="w-full rounded-lg border border-indigo-200 bg-white px-3.5 py-2.5 pr-16 text-sm outline-none focus:border-indigo-500"
+              />
+              <span className="pointer-events-none absolute bottom-2 right-3 text-[11px] text-slate-400">
+                {aiPrompt.length}/1000
+              </span>
+            </div>
           </div>
+        )}
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("manual")}
-              className="rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-100"
-            >
-              ✎ Manual Add
-            </button>
-            <button
-              type="button"
-              onClick={handleAutoFill}
-              disabled={loadingAi}
-              className="rounded-lg bg-gradient-to-r from-blue-500 to-indigo-500 px-4 py-2 text-sm font-semibold text-white ring-2 ring-amber-300/90 hover:brightness-105 disabled:opacity-60"
-            >
-              {loadingAi ? "Filling..." : "✦ Auto Fill with AI"}
-            </button>
-          </div>
-        </div>
+        {notice && (
+          <p className="rounded-lg bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-700">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className="rounded-lg bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600">
+            {error}
+          </p>
+        )}
 
-        <div className="p-4">
-          <div className="relative">
-            <textarea
-              rows={3}
-              maxLength={1000}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleAutoFill();
-                }
-              }}
-              placeholder='Example: Intel i5 6th Gen, 8GB DDR4, 128GB SSD, 19" Monitor, Gaming PC...'
-              className="w-full rounded-xl border border-indigo-200 bg-white p-3.5 pb-8 text-sm text-slate-800 outline-none focus:border-indigo-500"
+        {/* Single Clean Form (no duplicate form) */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Product Name *
+            </label>
+            <input
+              type="text"
+              value={form.name}
+              onChange={(e) => setField("name", e.target.value)}
+              placeholder="Intel Core i5 2nd Gen Processor"
+              className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
             />
-            <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-slate-400">
-              {prompt.length}/1000
-            </span>
           </div>
 
-          {statusMsg && (
-            <p className="mt-2.5 text-xs font-medium text-emerald-700">{statusMsg}</p>
-          )}
-          {errorMsg && (
-            <p className="mt-2.5 text-xs font-medium text-rose-600">{errorMsg}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Auto Filled Product Information (2-Column Grid) */}
-      <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
-              ✓
-            </span>
-            <h2 className="text-base font-semibold text-slate-900">
-              Auto Filled Product Information
-            </h2>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Category *
+            </label>
+            <select
+              value={form.category}
+              onChange={(e) => setField("category", e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-            ✓ All fields are filled automatically!
-          </span>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Regular Price (৳) *
+            </label>
+            <input
+              type="text"
+              value={form.regularPrice}
+              onChange={(e) => setField("regularPrice", e.target.value)}
+              placeholder="4500"
+              className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Special / Offer Price (৳)
+            </label>
+            <input
+              type="text"
+              value={form.offerPrice}
+              onChange={(e) => setField("offerPrice", e.target.value)}
+              placeholder="4200 (Optional)"
+              className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Condition *
+            </label>
+            <select
+              value={form.condition}
+              onChange={(e) => setField("condition", e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
+            >
+              <option value="Used">Used</option>
+              <option value="New">New</option>
+              <option value="Refurbished">Refurbished</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Warranty (Manual)
+            </label>
+            <input
+              type="text"
+              value={form.warranty}
+              onChange={(e) => setField("warranty", e.target.value)}
+              placeholder="e.g. 15 Days / 1 Month Replacement"
+              className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-          <SpecRow label="Product Title" icon="🏷️" value={form.name} onChange={(v) => setField("name", v)} />
-          <SpecRow label="Motherboard" icon="🧩" value={form.motherboard} onChange={(v) => setField("motherboard", v)} />
-          <SpecRow label="Processor" icon="⚙️" value={form.processor} onChange={(v) => setField("processor", v)} />
-          <SpecRow label="Cooling Fan" icon="❄️" value={form.coolingFan} onChange={(v) => setField("coolingFan", v)} />
-          <SpecRow label="RAM" icon="💾" value={form.ram} onChange={(v) => setField("ram", v)} />
-          <SpecRow label="Power Supply" icon="⚡" value={form.powerSupply} onChange={(v) => setField("powerSupply", v)} />
-          <SpecRow label="Storage" icon="💽" value={form.storage} onChange={(v) => setField("storage", v)} />
-          <SpecRow label="Casing" icon="🖥️" value={form.casing} onChange={(v) => setField("casing", v)} />
-          <SpecRow label="Monitor" icon="🖵" value={form.monitor} onChange={(v) => setField("monitor", v)} />
-          <SpecRow
-            label="Short Description"
-            icon="☰"
-            multiline
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            Product Description / Specifications
+          </label>
+          <textarea
+            rows={4}
             value={form.description}
-            onChange={(v) => setField("description", v)}
+            onChange={(e) => setField("description", e.target.value)}
+            placeholder="Intel Core i5 2nd Gen, 4 Cores, 4 Threads, LGA 1155..."
+            className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#f97316]"
           />
         </div>
-      </div>
 
-      {/* Product Preview + Submit Product */}
-      <div className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-indigo-700">
-          <span>◎</span>
-          <span>Product Preview</span>
-        </div>
-
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs font-medium text-slate-500">
-              PC Preview
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">
-                {form.name || "Intel Core i5 6th Gen Desktop PC"}
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {(previewBadges.length
-                  ? previewBadges
-                  : ["i5 6th Gen", "8GB RAM", "128GB SSD", '19" Monitor']
-                ).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={handleSubmit}
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 disabled:opacity-60"
+            onClick={openOverview}
+            className="rounded-lg bg-[#f97316] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#ea580c]"
           >
-            <span>✓</span>
-            <span>{saving ? "Submitting..." : "Submit Product"}</span>
+            Preview &amp; Review
+          </button>
+          <button
+            type="button"
+            onClick={handleClear}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Clear Form
           </button>
         </div>
       </div>
-    </div>
-  );
-}
 
-function SpecRow({
-  label,
-  icon,
-  value,
-  onChange,
-  multiline = false,
-}: {
-  label: string;
-  icon: string;
-  value: string;
-  onChange: (v: string) => void;
-  multiline?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex w-36 shrink-0 items-center gap-2 pt-2 text-sm font-medium text-slate-700">
-        <span className="text-indigo-600">{icon}</span>
-        <span>{label}</span>
-      </div>
-      {multiline ? (
-        <textarea
-          rows={2}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500"
-        />
-      ) : (
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500"
-        />
+      {/* Product Listing Overview Pop-up Modal */}
+      {showOverviewModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Product Listing Overview
+                </h3>
+                <p className="text-xs text-slate-500">
+                  সব তথ্য ঠিক থাকলে নিচের Publish Product বাটনে চাপুন।
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOverviewModal(false)}
+                className="rounded-lg px-2.5 py-1 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+                <div>
+                  <span className="text-xs text-slate-500">Product Name</span>
+                  <p className="font-semibold text-slate-900">{form.name || "-"}</p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Category</span>
+                  <p className="font-semibold text-slate-900">{form.category || "-"}</p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Regular Price</span>
+                  <p className="font-semibold text-slate-900">
+                    {form.regularPrice ? `৳${form.regularPrice}` : "-"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Special / Offer Price</span>
+                  <p className="font-semibold text-slate-900">
+                    {form.offerPrice ? `৳${form.offerPrice}` : "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Condition</span>
+                  <p className="font-semibold text-slate-900">{form.condition || "-"}</p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Warranty</span>
+                  <p className="font-semibold text-slate-900">{form.warranty || "-"}</p>
+                </div>
+              </div>
+
+              {specChips.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {specChips.map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <span className="text-xs font-semibold text-slate-500">
+                  Description / Specifications
+                </span>
+                <pre className="mt-1 whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
+                  {form.description || "-"}
+                </pre>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowOverviewModal(false)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Edit Again
+              </button>
+              <button
+                type="button"
+                onClick={handlePublish}
+                disabled={publishing}
+                className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {publishing ? "Publishing..." : "Publish Product"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
