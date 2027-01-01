@@ -90,6 +90,7 @@ export default function AdminPage() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [listingMode, setListingMode] = useState<"manual" | "ai">("manual");
+  const [showPublishModal, setShowPublishModal] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [soldItems, setSoldItems] = useState<SoldRow[]>([]);
@@ -1351,6 +1352,8 @@ export default function AdminPage() {
     </div>
   );
 }
+
+
 
 
 
