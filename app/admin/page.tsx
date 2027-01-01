@@ -835,8 +835,7 @@ export default function AdminPage() {
               <button type="button" onClick={() => setListingMode("manual")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "manual" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>Manual Listing</button>
               <button type="button" onClick={() => setListingMode("ai")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "ai" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>AI Listing</button>
             </div>
-            {listingMode === "manual" ? (
-              <form
+            {listingMode === "manual" ? (<form
                 onSubmit={handleSaveProduct}
                 className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7"
               >
@@ -844,13 +843,6 @@ export default function AdminPage() {
                   <h2 className="text-base font-extrabold text-[#f97316]">
                     {editingId !== null ? "Edit Product" : "Add New Product"}
                   </h2>
-            <div className="my-4 rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-slate-900">AI Listing Agent (Auto-Fill & Review)</h3>
-                <span className="text-xs text-slate-500">Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে</span>
-              </div>
-              <AiListingAgent onSubmitListing={async (data) => { await saveProductListingToSupabase(data); }} />
-            </div>
                   {editingId !== null && (
                     <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-[#f97316]">
                       Editing #{editingId} (Stock: {editingMeta.stock_qty})
@@ -981,11 +973,134 @@ export default function AdminPage() {
                     Clear Form
                   </button>
                 </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Product Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Intel Core i5 2nd Gen Processor"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Category *
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Regular Price (৳) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      value={regularPrice}
+                      onChange={(e) => setRegularPrice(e.target.value)}
+                      placeholder="4500"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Special / Offer Price (৳)
+                    </label>
+                    <input
+                      type="number"
+                      value={offerPrice}
+                      onChange={(e) => setOfferPrice(e.target.value)}
+                      placeholder="4200 (Optional)"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Condition *
+                    </label>
+                    <select
+                      value={condition}
+                      onChange={(e) => setCondition(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                    >
+                      {CONDITIONS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Warranty (Manual)
+                    </label>
+                    <input
+                      type="text"
+                      value={warranty}
+                      onChange={(e) => setWarranty(e.target.value)}
+                      placeholder="e.g. 15 Days / 1 Month Replacement"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Product Description / Specifications
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Intel Core i5 2nd Gen, 4 Cores, 4 Threads, LGA 1155..."
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={savingProduct}
+                    className="rounded-xl bg-[#f97316] px-6 py-2.5 text-sm font-extrabold text-white hover:bg-[#ea580c] disabled:opacity-60"
+                  >
+                    {savingProduct
+                      ? "Saving..."
+                      : editingId !== null
+                        ? "Update Product"
+                        : "Save Product"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearForm}
+                    className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Clear Form
+                  </button>
+                </div>
               </form>
             ) : (
-            <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
+              <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-5 lg:col-span-7">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-slate-900">AI Listing Agent (Auto-Fill & Review)</h3>
                 <span className="text-xs text-slate-500">Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে</span>
               </div>
               <AiListingAgent onSubmitListing={async (data) => { await saveProductListingToSupabase(data); }} />
