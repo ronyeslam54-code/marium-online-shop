@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
 
     if (!sourceUrl && !rawText) {
       return NextResponse.json(
-        { error: "à¦¦à§Ÿà¦¾ à¦•à¦°à§‡ à¦à¦•à¦Ÿà¦¿ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ URL à¦…à¦¥à¦¬à¦¾ à¦Ÿà§‡à¦•à§à¦¸à¦Ÿ/à¦¸à§à¦ªà§‡à¦•à¦¸ à¦¦à¦¿à¦¨à¥¤" },
+        { error: "Please provide a product URL or text/specs." },
         { status: 400 }
       );
     }
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: "GEMINI_API_KEY à¦¸à§‡à¦Ÿ à¦•à¦°à¦¾ à¦¨à§‡à¦‡ (.env.local / Vercel env à¦šà§‡à¦• à¦•à¦°à§à¦¨)à¥¤" },
+        { error: "GEMINI_API_KEY is not set (.env.local / Vercel env)." },
         { status: 500 }
       );
     }
@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
         fetchedText = fetched.text;
         fetchedImages = fetched.images;
       } catch (err) {
-        fetchWarning = err instanceof Error ? err.message : "URL à¦¥à§‡à¦•à§‡ à¦¡à§‡à¦Ÿà¦¾ à¦†à¦¨à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿";
+        fetchWarning = err instanceof Error ? err.message : "Could not fetch data from URL.";
       }
     }
 
