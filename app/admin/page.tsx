@@ -529,12 +529,7 @@ export default function AdminPage() {
   if (!authorized) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f6f7f9] px-4">
-                    <div className="mb-4 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setListingMode("manual")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "manual" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>Manual Listing</button>
-              <button type="button" onClick={() => setListingMode("ai")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "ai" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>AI Listing</button>
-            </div>
-            {listingMode === "manual" ? (
-              <form
+        <form
           onSubmit={handleLogin}
           className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
         >
@@ -556,15 +551,6 @@ export default function AdminPage() {
             Login
           </button>
         </form>
-            ) : (
-            <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-slate-900">AI Listing Agent (Auto-Fill & Review)</h3>
-                <span className="text-xs text-slate-500">Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে</span>
-              </div>
-              <AiListingAgent onSubmitListing={async (data) => { await saveProductListingToSupabase(data); }} />
-            </div>
-            )}
       </main>
     );
   }
@@ -845,6 +831,11 @@ export default function AdminPage() {
         {(activeTab === "listing") && (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                          <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setListingMode("manual")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "manual" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>Manual Listing</button>
+              <button type="button" onClick={() => setListingMode("ai")} className={`rounded-xl px-4 py-2 text-sm font-bold transition ${listingMode === "ai" ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>AI Listing</button>
+            </div>
+            {listingMode === "manual" ? (
               <form
                 onSubmit={handleSaveProduct}
                 className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-7"
@@ -991,6 +982,15 @@ export default function AdminPage() {
                   </button>
                 </div>
               </form>
+            ) : (
+            <div className="rounded-2xl border border-orange-200 bg-orange-50/40 p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">AI Listing Agent (Auto-Fill & Review)</h3>
+                <span className="text-xs text-slate-500">Human-in-the-loop: মিসিং ফিল্ড বক্স হয়ে থাকবে</span>
+              </div>
+              <AiListingAgent onSubmitListing={async (data) => { await saveProductListingToSupabase(data); }} />
+            </div>
+            )}
 
               <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5">
                 <h2 className="mb-3 text-base font-extrabold text-[#f97316]">Product Images</h2>
