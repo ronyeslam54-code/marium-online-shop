@@ -827,7 +827,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        {(activeTab === "listing" || activeTab === "products") && (
+        {(activeTab === "listing") && (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               <form
@@ -1072,7 +1072,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        {(activeTab === "listing" || activeTab === "products") && (
+        {(activeTab === "listing") && (
           <div className="mt-6 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-slate-900">
@@ -1237,4 +1237,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
 
