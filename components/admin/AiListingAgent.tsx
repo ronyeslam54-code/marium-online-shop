@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState } from "react";
 
@@ -74,7 +74,7 @@ export default function AiListingAgent({
   async function runAutoFill() {
     const trimmed = sourceInput.trim();
     if (!trimmed) {
-      setErrorMsg("à¦à¦•à¦Ÿà¦¿ à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ URL à¦…à¦¥à¦¬à¦¾ à¦•à¦ªà¦¿ à¦•à¦°à¦¾ à¦¡à§‡à¦¸à¦•à§à¦°à¦¿à¦ªà¦¶à¦¨/à¦¸à§à¦ªà§‡à¦•à¦¸ à¦¦à¦¿à¦¨à¥¤");
+      setErrorMsg("একটি প্রোডাক্ট URL অথবা কপি করা ডেসক্রিপশন/স্পেকস দিন।");
       return;
     }
 
@@ -94,7 +94,7 @@ export default function AiListingAgent({
 
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error || "AI Auto-Fill à¦¬à§à¦¯à¦°à§à¦¥ à¦¹à§Ÿà§‡à¦›à§‡à¥¤");
+        throw new Error(json?.error || "AI Auto-Fill ব্যর্থ হয়েছে।");
       }
 
       const d = json.draft;
@@ -127,14 +127,14 @@ export default function AiListingAgent({
 
       if (json.warning) setWarningMsg(json.warning);
       setStatusMsg(
-        `Auto-Fill à¦¸à¦®à§à¦ªà¦¨à§à¦¨à¥¤ ${
+        `Auto-Fill সম্পন্ন। ${
           (d.missing_fields?.length || 0) > 0
-            ? `à¦°à¦¿à¦­à¦¿à¦‰ à¦²à¦¾à¦—à¦¬à§‡: ${d.missing_fields.join(", ")}`
-            : "à¦¸à¦¬ à¦—à§à¦°à§à¦¤à§à¦¬à¦ªà§‚à¦°à§à¦£ à¦«à¦¿à¦²à§à¦¡ à¦®à¦¿à¦²à§‡à¦›à§‡à¥¤"
+            ? `রিভিউ লাগবে: ${d.missing_fields.join(", ")}`
+            : "সব গুরুত্বপূর্ণ ফিল্ড মিলেছে।"
         }`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "à¦¤à§à¦°à§à¦Ÿà¦¿ à¦˜à¦Ÿà§‡à¦›à§‡à¥¤");
+      setErrorMsg(err instanceof Error ? err.message : "ত্রুটি ঘটেছে।");
     } finally {
       setLoading(false);
     }
@@ -146,7 +146,7 @@ export default function AiListingAgent({
     setStatusMsg(null);
 
     if (!form.name.trim() || !form.selling_price.trim()) {
-      setErrorMsg("Listing à¦•à¦°à¦¾à¦° à¦†à¦—à§‡ Title à¦à¦¬à¦‚ Selling Price à¦¦à¦¿à¦¨à¥¤");
+      setErrorMsg("Listing করার আগে Title এবং Selling Price দিন।");
       return;
     }
 
@@ -155,9 +155,9 @@ export default function AiListingAgent({
       if (onSubmitListing) {
         await onSubmitListing(form);
       }
-      setStatusMsg("à¦²à¦¿à¦¸à§à¦Ÿà¦¿à¦‚ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¸à¦¾à¦¬à¦®à¦¿à¦Ÿ à¦¹à§Ÿà§‡à¦›à§‡à¥¤");
+      setStatusMsg("লিস্টিং সফলভাবে সাবমিট হয়েছে।");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "à¦²à¦¿à¦¸à§à¦Ÿà¦¿à¦‚ à¦¸à§‡à¦­ à¦•à¦°à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤");
+      setErrorMsg(err instanceof Error ? err.message : "লিস্টিং সেভ করা যায়নি।");
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +167,7 @@ export default function AiListingAgent({
     <form onSubmit={handleListingSubmit} className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="space-y-2 rounded-lg border border-orange-200 bg-orange-50/50 p-4">
         <label className="block text-sm font-semibold text-slate-800">
-          AI Listing Agent (URL à¦¬à¦¾ à¦Ÿà§‡à¦•à§à¦¸à¦Ÿ à¦¦à¦¿à§Ÿà§‡ Enter à¦šà¦¾à¦ªà§à¦¨ â€” à¦¶à§à¦§à§ Auto-Fill à¦•à¦°à¦¬à§‡)
+          AI Listing Agent (Paste URL or specs and press Enter to Auto-Fill)
         </label>
         <div className="flex gap-2">
           <input
@@ -180,7 +180,7 @@ export default function AiListingAgent({
                 runAutoFill();
               }
             }}
-            placeholder="à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿ à¦²à¦¿à¦‚à¦• à¦¬à¦¾ à¦¸à§à¦ªà§‡à¦•à¦¸ à¦ªà§‡à¦¸à§à¦Ÿ à¦•à¦°à§‡ Enter à¦šà¦¾à¦ªà§à¦¨..."
+            placeholder="Paste product link or specs and press Enter..."
             className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
           />
           <button
@@ -262,7 +262,7 @@ export default function AiListingAgent({
 
       <div>
         <label className="mb-1 block text-xs font-semibold text-slate-700">
-          Quick Overview (à¦ªà§à¦°à¦¤à¦¿ à¦²à¦¾à¦‡à¦¨à§‡ à§§à¦Ÿà¦¾ à¦ªà§Ÿà§‡à¦¨à§à¦Ÿ)
+          Quick Overview (One point per line)
         </label>
         <textarea
           rows={5}
@@ -303,7 +303,7 @@ export default function AiListingAgent({
                   next[idx] = { ...next[idx], key: e.target.value };
                   setForm({ ...form, specifications: next });
                 }}
-                placeholder="Spec Name (e.g. Processor)"
+                placeholder="Paste product link or specs and press Enter..."
                 className="col-span-5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
               <input
@@ -313,7 +313,7 @@ export default function AiListingAgent({
                   next[idx] = { ...next[idx], value: e.target.value };
                   setForm({ ...form, specifications: next });
                 }}
-                placeholder="Value (e.g. Core i3 1315U)"
+                placeholder="Paste product link or specs and press Enter..."
                 className="col-span-6 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
               <button
