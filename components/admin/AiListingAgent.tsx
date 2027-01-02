@@ -180,7 +180,7 @@ export default function AiListingAgent({
                 runAutoFill();
               }
             }}
-            placeholder="Paste product link or specs and press Enter..."
+            placeholder="Value (e.g. Core i3 1315U)"
             className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
           />
           <button
@@ -303,7 +303,7 @@ export default function AiListingAgent({
                   next[idx] = { ...next[idx], key: e.target.value };
                   setForm({ ...form, specifications: next });
                 }}
-                placeholder="Paste product link or specs and press Enter..."
+                placeholder="Value (e.g. Core i3 1315U)"
                 className="col-span-5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
               <input
@@ -313,7 +313,7 @@ export default function AiListingAgent({
                   next[idx] = { ...next[idx], value: e.target.value };
                   setForm({ ...form, specifications: next });
                 }}
-                placeholder="Paste product link or specs and press Enter..."
+                placeholder="Value (e.g. Core i3 1315U)"
                 className="col-span-6 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
               />
               <button
