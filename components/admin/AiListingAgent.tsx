@@ -146,7 +146,7 @@ export default function AiListingAgent({
     setStatusMsg(null);
 
     if (!form.name.trim() || !form.selling_price.trim()) {
-      setErrorMsg("Listing করার আগে Title এবং Selling Price দিন।");
+      setErrorMsg("Listing করার আগে Title দিন।");
       return;
     }
 
@@ -243,9 +243,6 @@ export default function AiListingAgent({
           [
             ["regular_price", "Regular Price"],
             ["offer_price", "Offer Price"],
-            ["selling_price", "Selling Price"],
-            ["purchase_cost", "Buying Cost"],
-            ["stock_qty", "Stock Qty"],
           ] as const
         ).map(([key, label]) => (
           <div key={key}>
