@@ -180,7 +180,7 @@ export default function AiListingAgent({
                 runAutoFill();
               }
             }}
-            placeholder="Value (e.g. Core i3 1315U)"
+            placeholder="Paste product link or specs and press Enter..."
             className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
           />
           <button
